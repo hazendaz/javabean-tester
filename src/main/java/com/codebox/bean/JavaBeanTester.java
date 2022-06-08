@@ -13,9 +13,13 @@ import com.codebox.util.LombokBuilderUtil;
 import java.lang.reflect.Modifier;
 import java.util.Objects;
 
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+
 import net.bytebuddy.ByteBuddy;
 import net.bytebuddy.NamingStrategy;
 import net.bytebuddy.description.NamedElement;
+import net.bytebuddy.description.annotation.AnnotationDescription;
 import net.bytebuddy.description.modifier.Visibility;
 import net.bytebuddy.description.type.TypeDescription;
 import net.bytebuddy.dynamic.loading.ClassLoadingStrategy;
@@ -108,10 +112,14 @@ public enum JavaBeanTester {
             protected String name(TypeDescription superClass) {
                 return clazz.getPackageName() + ".ByteBuddyExt" + superClass.getSimpleName();
             }
-        }).subclass(clazz).method(ElementMatchers.isEquals()).intercept(EqualsMethod.requiringSuperClassEquality())
-                .method(ElementMatchers.isHashCode()).intercept(HashCodeMethod.usingSuperClassOffset())
-                .method(ElementMatchers.isToString()).intercept(ToStringMethod.prefixedBySimpleClassName())
-                .method(ElementMatchers.named("canEqual")).intercept(MethodDelegation.to(CanEqualInterceptor.class))
+        }).subclass(clazz).method(ElementMatchers.isEquals())
+                .annotateType(AnnotationDescription.Builder.ofType(Data.class).build())
+                .annotateType(AnnotationDescription.Builder.ofType(EqualsAndHashCode.class).define("callSuper", false)
+                        .build())
+                .intercept(EqualsMethod.requiringSuperClassEquality()).method(ElementMatchers.isHashCode())
+                .intercept(HashCodeMethod.usingSuperClassOffset()).method(ElementMatchers.isToString())
+                .intercept(ToStringMethod.prefixedBySimpleClassName()).method(ElementMatchers.named("canEqual"))
+                .intercept(MethodDelegation.to(CanEqualInterceptor.class))
                 .defineField("javabeanExtension", String.class, Visibility.PACKAGE_PRIVATE).make()
                 .load(clazz.getClassLoader(), ClassLoadingStrategy.Default.WRAPPER).getLoaded();
     }
