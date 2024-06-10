@@ -643,6 +643,9 @@ class JavaBeanTesterWorker<T, E> {
             ByteBuddyBeanCopier.copy(x, e, JavaBeanTesterWorker::convertBoolean, this.skipThese);
             Assertions.assertEquals(e, x);
             Assertions.assertEquals(e.hashCode(), x.hashCode());
+
+            clazzBeanCopier.copy(y, e, null);
+            Assertions.assertEquals(e, y);
         } catch (final Exception e) {
             JavaBeanTesterWorker.logger.trace("Do nothing class is not mutable", e);
         }
