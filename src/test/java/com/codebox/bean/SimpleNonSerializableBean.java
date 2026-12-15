@@ -21,6 +21,12 @@ public class SimpleNonSerializableBean {
     private String name;
 
     /**
+     * Instantiates a new simple non serializable bean.
+     */
+    public SimpleNonSerializableBean() {
+    }
+
+    /**
      * Gets the name.
      *
      * @return the name

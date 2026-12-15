@@ -26,6 +26,12 @@ public class IdentityEqualsStringBean {
     private String value;
 
     /**
+     * Instantiates a new identity equals string bean.
+     */
+    public IdentityEqualsStringBean() {
+    }
+
+    /**
      * Gets the value.
      *
      * @return the value

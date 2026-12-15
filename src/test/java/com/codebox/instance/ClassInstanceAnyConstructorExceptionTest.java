@@ -63,6 +63,12 @@ class ClassInstanceAnyConstructorExceptionTest {
     }
 
     /**
+     * Instantiates a new class instance any constructor exception test.
+     */
+    ClassInstanceAnyConstructorExceptionTest() {
+    }
+
+    /**
      * Test any constructor invocation target exception.
      */
     @Test

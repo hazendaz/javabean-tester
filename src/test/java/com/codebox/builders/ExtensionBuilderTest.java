@@ -29,6 +29,12 @@ class ExtensionBuilderTest {
     private Class<SampleBean> extension;
 
     /**
+     * Instantiates a new extension builder test.
+     */
+    ExtensionBuilderTest() {
+    }
+
+    /**
      * Inits the.
      */
     @BeforeEach
@@ -54,6 +60,9 @@ class ExtensionBuilderTest {
 
     /**
      * Test generate covers already created extension (Class.forName branch).
+     *
+     * @throws Exception
+     *             the exception
      */
     @Test
     void testGenerateCoversAlreadyCreatedExtension() throws Exception {

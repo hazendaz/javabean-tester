@@ -29,6 +29,12 @@ public class SerializableWithThreadFieldBean implements Serializable {
     private Thread thread = Thread.currentThread();
 
     /**
+     * Instantiates a new serializable with thread field bean.
+     */
+    public SerializableWithThreadFieldBean() {
+    }
+
+    /**
      * Gets the thread.
      *
      * @return the thread

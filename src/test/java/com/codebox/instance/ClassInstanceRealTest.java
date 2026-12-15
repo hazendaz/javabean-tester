@@ -28,10 +28,22 @@ class ClassInstanceRealTest {
         }
     }
 
+    /**
+     * The Class DeprecatedOnlyConstructor.
+     */
     static class DeprecatedOnlyConstructor {
+        /**
+         * Instantiates a new deprecated only constructor.
+         */
         @Deprecated
         public DeprecatedOnlyConstructor() {
         }
+    }
+
+    /**
+     * Instantiates a new class instance real test.
+     */
+    ClassInstanceRealTest() {
     }
 
     /**
@@ -44,12 +56,18 @@ class ClassInstanceRealTest {
                 () -> classInstance.newInstance(AbstractClass.class));
     }
 
+    /**
+     * New instance returns null when class is null.
+     */
     @Test
     void newInstanceReturnsNullWhenClassIsNull() {
         ClassInstance<AbstractClass> classInstance = new ClassInstance<>();
         Assertions.assertNull(classInstance.newInstance(null));
     }
 
+    /**
+     * New instance returns null when only deprecated constructors exist.
+     */
     @Test
     void newInstanceReturnsNullWhenOnlyDeprecatedConstructorsExist() {
         ClassInstance<DeprecatedOnlyConstructor> classInstance = new ClassInstance<>();

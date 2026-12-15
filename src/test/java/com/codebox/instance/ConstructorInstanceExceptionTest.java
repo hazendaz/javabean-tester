@@ -57,14 +57,32 @@ class ConstructorInstanceExceptionTest {
         }
     }
 
+    /**
+     * The Class PublicCtorClass.
+     */
     static class PublicCtorClass {
+        /**
+         * Instantiates a new public ctor class.
+         */
         public PublicCtorClass() {
         }
     }
 
+    /**
+     * The Class UtilityClass.
+     */
     static final class UtilityClass {
+        /**
+         * Instantiates a new utility class.
+         */
         private UtilityClass() {
         }
+    }
+
+    /**
+     * Instantiates a new constructor instance exception test.
+     */
+    ConstructorInstanceExceptionTest() {
     }
 
     /**
@@ -91,18 +109,33 @@ class ConstructorInstanceExceptionTest {
         Assertions.assertThrows(org.opentest4j.AssertionFailedError.class, () -> ConstructorInstance.newInstance(ctor));
     }
 
+    /**
+     * Test new instance success.
+     *
+     * @throws Exception
+     *             the exception
+     */
     @Test
     void testNewInstanceSuccess() throws Exception {
         Constructor<?> ctor = PublicCtorClass.class.getDeclaredConstructor();
         Assertions.assertInstanceOf(PublicCtorClass.class, ConstructorInstance.newInstance(ctor));
     }
 
+    /**
+     * Test new instance with inaccessible constructor throws assertion failure.
+     *
+     * @throws Exception
+     *             the exception
+     */
     @Test
     void testNewInstanceWithInaccessibleConstructorThrowsAssertionFailure() throws Exception {
         Constructor<?> ctor = PrivateConstructorClass.class.getDeclaredConstructor();
         Assertions.assertThrows(AssertionFailedError.class, () -> ConstructorInstance.newInstance(ctor));
     }
 
+    /**
+     * Test inaccessible utility class.
+     */
     @Test
     void testInaccessibleUtilityClass() {
         Assertions.assertDoesNotThrow(() -> ConstructorInstance.inaccessible(UtilityClass.class));

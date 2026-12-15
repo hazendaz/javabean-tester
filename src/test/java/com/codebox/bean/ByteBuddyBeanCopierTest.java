@@ -38,6 +38,12 @@ class ByteBuddyBeanCopierTest {
 
         /** The enabled. */
         private Boolean enabled;
+
+        /**
+         * Instantiates a new source bean.
+         */
+        SourceBean() {
+        }
     }
 
     /**
@@ -56,6 +62,18 @@ class ByteBuddyBeanCopierTest {
 
         /** The enabled. */
         private Boolean enabled;
+
+        /**
+         * Instantiates a new target bean.
+         */
+        TargetBean() {
+        }
+    }
+
+    /**
+     * Instantiates a new byte buddy bean copier test.
+     */
+    ByteBuddyBeanCopierTest() {
     }
 
     /**
@@ -68,6 +86,9 @@ class ByteBuddyBeanCopierTest {
         Assertions.assertDoesNotThrow(() -> ByteBuddyBeanCopier.copy(new SourceBean(), null, null));
     }
 
+    /**
+     * Test copy properties and converter.
+     */
     @Test
     void testCopyPropertiesAndConverter() {
         var source = new SourceBean();
@@ -86,6 +107,9 @@ class ByteBuddyBeanCopierTest {
         Assertions.assertFalse(target.getEnabled());
     }
 
+    /**
+     * Test copy skips primitive boolean when no getter.
+     */
     @Test
     void testCopySkipsPrimitiveBooleanWhenNoGetter() {
         var source = new PrimitiveSetterOnlySource();
@@ -99,6 +123,9 @@ class ByteBuddyBeanCopierTest {
         Assertions.assertTrue(target.active());
     }
 
+    /**
+     * Test copy skips primitive boolean when fallback is method is not boolean.
+     */
     @Test
     void testCopySkipsPrimitiveBooleanWhenFallbackIsMethodIsNotBoolean() {
         var source = new NonBooleanIsMethodSource();
@@ -112,6 +139,9 @@ class ByteBuddyBeanCopierTest {
         Assertions.assertTrue(target.active());
     }
 
+    /**
+     * Test copy wraps getter invocation failures.
+     */
     @Test
     void testCopyWrapsGetterInvocationFailures() {
         var source = new FailingGetterSource();
@@ -122,6 +152,9 @@ class ByteBuddyBeanCopierTest {
         Assertions.assertTrue(exception.getMessage().startsWith("Failed to copy property"));
     }
 
+    /**
+     * Test copy uses boolean is fallback getter.
+     */
     @Test
     void testCopyUsesBooleanIsFallbackGetter() {
         var source = new BooleanIsFallbackSource();
@@ -133,6 +166,12 @@ class ByteBuddyBeanCopierTest {
         Assertions.assertTrue(target.isActive());
     }
 
+    /**
+     * Test utility constructor throws assertion error.
+     *
+     * @throws Exception
+     *             the exception
+     */
     @Test
     void testUtilityConstructorThrowsAssertionError() throws Exception {
         Constructor<ByteBuddyBeanCopier> constructor = ByteBuddyBeanCopier.class.getDeclaredConstructor();
@@ -143,6 +182,12 @@ class ByteBuddyBeanCopierTest {
         Assertions.assertInstanceOf(AssertionError.class, exception.getCause());
     }
 
+    /**
+     * Test extract property name rejects non getter method.
+     *
+     * @throws Exception
+     *             the exception
+     */
     @Test
     void testExtractPropertyNameRejectsNonGetterMethod() throws Exception {
         Method extract = ByteBuddyBeanCopier.class.getDeclaredMethod("extractPropertyName", Method.class);
@@ -154,6 +199,9 @@ class ByteBuddyBeanCopierTest {
         Assertions.assertInstanceOf(IllegalArgumentException.class, exception.getCause());
     }
 
+    /**
+     * Test copy uses boolean fallback with mismatched setter property name.
+     */
     @Test
     void testCopyUsesBooleanFallbackWithMismatchedSetterPropertyName() {
         var source = new BooleanFallbackMismatchBean();
@@ -165,60 +213,163 @@ class ByteBuddyBeanCopierTest {
         Assertions.assertTrue(target.isURL());
     }
 
+    /**
+     * The Class PrimitiveSetterOnlySource.
+     */
     static class PrimitiveSetterOnlySource {
+        /** The active. */
         private boolean active;
 
+        /**
+         * Instantiates a new primitive setter only source.
+         */
+        PrimitiveSetterOnlySource() {
+        }
+
+        /**
+         * Sets the active.
+         *
+         * @param active
+         *            the active
+         */
         public void setActive(boolean active) {
             this.active = active;
         }
 
+        /**
+         * Active.
+         *
+         * @return true, if successful
+         */
         public boolean active() {
             return this.active;
         }
     }
 
+    /**
+     * The Class NonBooleanIsMethodSource.
+     */
     static class NonBooleanIsMethodSource {
+        /** The active. */
         private boolean active;
 
+        /**
+         * Instantiates a new non boolean is method source.
+         */
+        NonBooleanIsMethodSource() {
+        }
+
+        /**
+         * Sets the active.
+         *
+         * @param active
+         *            the active
+         */
         public void setActive(boolean active) {
             this.active = active;
         }
 
+        /**
+         * Active.
+         *
+         * @return true, if successful
+         */
         public boolean active() {
             return this.active;
         }
 
+        /**
+         * Checks if is active.
+         *
+         * @return the active
+         */
         public String isActive() {
             return "not-boolean";
         }
     }
 
+    /**
+     * The Class BooleanIsFallbackSource.
+     */
     static class BooleanIsFallbackSource {
+        /** The active. */
         private Boolean active;
 
+        /**
+         * Instantiates a new boolean is fallback source.
+         */
+        BooleanIsFallbackSource() {
+        }
+
+        /**
+         * Sets the active.
+         *
+         * @param active
+         *            the active
+         */
         public void setActive(Boolean active) {
             this.active = active;
         }
 
+        /**
+         * Checks if is active.
+         *
+         * @return true, if successful
+         */
         public boolean isActive() {
             return Boolean.TRUE.equals(this.active);
         }
     }
 
+    /**
+     * The Class NonGetterMethodBean.
+     */
     static class NonGetterMethodBean {
+        /**
+         * Instantiates a new non getter method bean.
+         */
+        NonGetterMethodBean() {
+        }
+
+        /**
+         * Name.
+         *
+         * @return the string
+         */
         public String name() {
             return "value";
         }
     }
 
+    /**
+     * The Class BooleanFallbackMismatchBean.
+     */
     static class BooleanFallbackMismatchBean {
+        /** The url. */
         private boolean url;
 
+        /**
+         * Instantiates a new boolean fallback mismatch bean.
+         */
+        BooleanFallbackMismatchBean() {
+        }
+
+        /**
+         * Setu rl.
+         *
+         * @param url
+         *            the url
+         */
         @SuppressWarnings("java:S100")
         public void setuRL(final boolean url) { // Intentional mixed-case setter to exercise fallback property mapping
             this.url = url;
         }
 
+        /**
+         * Checks if is u rl.
+         *
+         * @return true, if successful
+         */
         public boolean isURL() {
             return this.url;
         }
@@ -293,9 +444,18 @@ class ByteBuddyBeanCopierTest {
         Assertions.assertNull(target.getName());
     }
 
+    /**
+     * The Class AcronymBean.
+     */
     static class AcronymBean {
         /** The url. */
         private String url;
+
+        /**
+         * Instantiates a new acronym bean.
+         */
+        AcronymBean() {
+        }
 
         /**
          * Gets the URL.
@@ -324,6 +484,12 @@ class ByteBuddyBeanCopierTest {
         private boolean val;
 
         /**
+         * Instantiates a new empty property name bean.
+         */
+        EmptyPropertyNameBean() {
+        }
+
+        /**
          * Sets the (empty-property-name setter).
          *
          * @param val
@@ -339,6 +505,12 @@ class ByteBuddyBeanCopierTest {
     static class VoidGetterBean {
         /** The name. */
         private String name;
+
+        /**
+         * Instantiates a new void getter bean.
+         */
+        VoidGetterBean() {
+        }
 
         /**
          * Gets the name (void – not a valid getter).
@@ -366,6 +538,12 @@ class ByteBuddyBeanCopierTest {
     static class SingleCharPropertyBean {
         /** The x. */
         private String x;
+
+        /**
+         * Instantiates a new single char property bean.
+         */
+        SingleCharPropertyBean() {
+        }
 
         /**
          * Gets the x.
@@ -403,6 +581,12 @@ class ByteBuddyBeanCopierTest {
         private String name;
 
         /**
+         * Instantiates a new fluent setter bean.
+         */
+        FluentSetterBean() {
+        }
+
+        /**
          * Gets the name.
          *
          * @return the name
@@ -424,10 +608,30 @@ class ByteBuddyBeanCopierTest {
         }
     }
 
+    /**
+     * The Class FailingGetterSource.
+     */
     static class FailingGetterSource {
+        /**
+         * Instantiates a new failing getter source.
+         */
+        FailingGetterSource() {
+        }
+
+        /**
+         * Sets the name.
+         *
+         * @param name
+         *            the name
+         */
         public void setName(String name) {
         }
 
+        /**
+         * Gets the name.
+         *
+         * @return the name
+         */
         public String getName() {
             throw new IllegalStateException("boom");
         }

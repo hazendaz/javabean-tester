@@ -36,6 +36,12 @@ class ClassInstanceTest {
     Class<Object> mockClazz;
 
     /**
+     * Instantiates a new class instance test.
+     */
+    ClassInstanceTest() {
+    }
+
+    /**
      * New instance instantiation exception.
      *
      * @throws InstantiationException

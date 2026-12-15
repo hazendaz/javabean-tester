@@ -30,12 +30,24 @@ class LombokBuilderUtilTest {
      * The Class NoBuilder.
      */
     static class NoBuilder {
+
+        /**
+         * Instantiates a new no builder.
+         */
+        NoBuilder() {
+        }
     }
 
     /**
      * The Class WithBuilder.
      */
     static class WithBuilder {
+
+        /**
+         * Instantiates a new with builder.
+         */
+        WithBuilder() {
+        }
 
         /**
          * Builder.
@@ -51,6 +63,17 @@ class LombokBuilderUtilTest {
      * The Class WithNonStaticBuilder.
      */
     static class WithNonStaticBuilder {
+        /**
+         * Instantiates a new with non static builder.
+         */
+        WithNonStaticBuilder() {
+        }
+
+        /**
+         * Builder.
+         *
+         * @return the with non static builder
+         */
         public WithNonStaticBuilder builder() {
             return new WithNonStaticBuilder();
         }
@@ -60,9 +83,28 @@ class LombokBuilderUtilTest {
      * The Class WithStaticBuilderWithParams.
      */
     static class WithStaticBuilderWithParams {
+        /**
+         * Instantiates a new with static builder with params.
+         */
+        WithStaticBuilderWithParams() {
+        }
+
+        /**
+         * Builder.
+         *
+         * @param arg
+         *            the arg
+         * @return the with static builder with params
+         */
         public static WithStaticBuilderWithParams builder(String arg) {
             return new WithStaticBuilderWithParams();
         }
+    }
+
+    /**
+     * Instantiates a new lombok builder util test.
+     */
+    LombokBuilderUtilTest() {
     }
 
     /**
@@ -87,6 +129,9 @@ class LombokBuilderUtilTest {
 
     /**
      * Test get lombok builder method returns null when builder is not static.
+     *
+     * @throws Exception
+     *             the exception
      */
     @Test
     void testGetLombokBuilderMethodReturnsNullWhenBuilderNotStatic() throws Exception {

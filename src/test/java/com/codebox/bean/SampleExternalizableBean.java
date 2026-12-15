@@ -31,6 +31,12 @@ public class SampleExternalizableBean implements Externalizable {
     private String value;
 
     /**
+     * Instantiates a new sample externalizable bean.
+     */
+    public SampleExternalizableBean() {
+    }
+
+    /**
      * Gets the value.
      *
      * @return the value

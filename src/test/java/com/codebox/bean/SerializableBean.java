@@ -24,4 +24,10 @@ public class SerializableBean implements Serializable {
     /** The string. */
     private String string;
 
+    /**
+     * Instantiates a new serializable bean.
+     */
+    public SerializableBean() {
+    }
+
 }

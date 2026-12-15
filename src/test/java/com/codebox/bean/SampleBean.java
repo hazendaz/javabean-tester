@@ -152,7 +152,12 @@ public class SampleBean {
      * Sample enum for demonstration purposes.
      */
     public enum SampleEnum {
-        VALUE_ONE, VALUE_TWO, VALUE_THREE
+        /** The value one. */
+        VALUE_ONE,
+        /** The value two. */
+        VALUE_TWO,
+        /** The value three. */
+        VALUE_THREE
     }
 
     /**

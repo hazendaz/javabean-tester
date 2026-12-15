@@ -18,6 +18,12 @@ public class EmptyBean implements Serializable {
     /** The Constant serialVersionUID. */
     private static final long serialVersionUID = 1L;
 
+    /**
+     * Instantiates a new empty bean.
+     */
+    public EmptyBean() {
+    }
+
     // Empty bean for testing
 
 }

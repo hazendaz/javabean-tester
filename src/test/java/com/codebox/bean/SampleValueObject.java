@@ -139,4 +139,5 @@ public class SampleValueObject {
     /** The Boolean wrapper with is/setter style (non lombok - java metro style). */
     @Getter(AccessLevel.NONE)
     Boolean booleanWrapperIsSetter;
+
 }

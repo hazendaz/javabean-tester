@@ -54,6 +54,12 @@ public class ValueBuilder {
     private LoadData loadData;
 
     /**
+     * Instantiates a new value builder.
+     */
+    public ValueBuilder() {
+    }
+
+    /**
      * Builds the value.
      *
      * @param <T>

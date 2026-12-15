@@ -22,6 +22,12 @@ class ClassInstanceBuilderExceptionTest {
     static class NoBuildMethod {
 
         /**
+         * Instantiates a new no build method.
+         */
+        NoBuildMethod() {
+        }
+
+        /**
          * Builder.
          *
          * @return the object
@@ -35,6 +41,12 @@ class ClassInstanceBuilderExceptionTest {
      * The Class BuilderThrows for InvocationTargetException: builder returns object with build() that throws.
      */
     static class BuilderThrows {
+
+        /**
+         * Instantiates a new builder throws.
+         */
+        BuilderThrows() {
+        }
 
         /**
          * Builder.
@@ -51,6 +63,12 @@ class ClassInstanceBuilderExceptionTest {
         static class BuilderThrowsBuilder {
 
             /**
+             * Instantiates a new builder throws builder.
+             */
+            BuilderThrowsBuilder() {
+            }
+
+            /**
              * Builds the.
              *
              * @return the builder throws
@@ -61,6 +79,12 @@ class ClassInstanceBuilderExceptionTest {
                 throw new Exception("fail");
             }
         }
+    }
+
+    /**
+     * Instantiates a new class instance builder exception test.
+     */
+    ClassInstanceBuilderExceptionTest() {
     }
 
     /**

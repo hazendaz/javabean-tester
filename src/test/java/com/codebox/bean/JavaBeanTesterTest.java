@@ -37,6 +37,12 @@ class JavaBeanTesterTest {
     private SampleBean expectedBean;
 
     /**
+     * Instantiates a new java bean tester test.
+     */
+    JavaBeanTesterTest() {
+    }
+
+    /**
      * Inits the.
      */
     @BeforeEach
@@ -352,6 +358,9 @@ class JavaBeanTesterTest {
                 .test();
     }
 
+    /**
+     * Test can equal interceptor.
+     */
     @Test
     void testCanEqualInterceptor() {
         final JavaBeanTester.CanEqualInterceptor interceptor = new JavaBeanTester.CanEqualInterceptor();
@@ -361,6 +370,9 @@ class JavaBeanTesterTest {
         Assertions.assertFalse(JavaBeanTester.CanEqualInterceptor.canEqual(new Object()));
     }
 
+    /**
+     * Test instance of equals interceptor.
+     */
     @Test
     void testInstanceOfEqualsInterceptor() {
         final JavaBeanTester.InstanceOfEqualsInterceptor interceptor = new JavaBeanTester.InstanceOfEqualsInterceptor();
@@ -429,6 +441,9 @@ class JavaBeanTesterTest {
         JavaBeanTester.builder(Date.class, null).loadData().test();
     }
 
+    /**
+     * Test getter setter failure is reported.
+     */
     @Test
     void testGetterSetterFailureIsReported() {
         Assertions.assertThrows(AssertionFailedError.class,
@@ -436,12 +451,18 @@ class JavaBeanTesterTest {
                         .checkConstructor(false).checkClear(false).checkSerializable(false).test());
     }
 
+    /**
+     * Test clear failure is reported.
+     */
     @Test
     void testClearFailureIsReported() {
         Assertions.assertThrows(AssertionFailedError.class, () -> JavaBeanTester.builder(ClearThrowingBean.class, null)
                 .checkClear().checkEquals(false).checkConstructor(false).checkSerializable(false).test());
     }
 
+    /**
+     * Test constructor failure is reported.
+     */
     @Test
     void testConstructorFailureIsReported() {
         Assertions.assertThrows(AssertionFailedError.class,
@@ -449,12 +470,18 @@ class JavaBeanTesterTest {
                         .checkClear(false).checkSerializable(false).test());
     }
 
+    /**
+     * Test check serializable failure branch.
+     */
     @Test
     void testCheckSerializableFailureBranch() {
         Assertions.assertThrows(AssertionFailedError.class, () -> JavaBeanTester.builder(Object.class, null)
                 .checkSerializable().checkEquals(false).checkConstructor(false).checkClear(false).test());
     }
 
+    /**
+     * Test deserialize failure is reported.
+     */
     @Test
     void testDeserializeFailureIsReported() {
         Assertions.assertThrows(AssertionFailedError.class,
@@ -462,6 +489,12 @@ class JavaBeanTesterTest {
                         .checkEquals(false).checkConstructor(false).checkClear(false).test());
     }
 
+    /**
+     * Test process class copy failure is swallowed.
+     *
+     * @throws Exception
+     *             the exception
+     */
     @Test
     void testProcessClassCopyFailureIsSwallowed() throws Exception {
         CopyFailureAfterLoadBean.resetSetCalls();
@@ -472,6 +505,12 @@ class JavaBeanTesterTest {
                 new CopyFailureAfterLoadBean());
     }
 
+    /**
+     * Test process extension copy failure is swallowed.
+     *
+     * @throws Exception
+     *             the exception
+     */
     @Test
     void testProcessExtensionCopyFailureIsSwallowed() throws Exception {
         final JavaBeanTesterWorker<NoSetterBaseBean, ExtensionCopyFailureBean> worker = new JavaBeanTesterWorker<>(
@@ -481,6 +520,9 @@ class JavaBeanTesterTest {
                 new ExtensionCopyFailureBean());
     }
 
+    /**
+     * Test equals setter failure is reported.
+     */
     @Test
     void testEqualsSetterFailureIsReported() {
         final JavaBeanTesterWorker<EqualsSetterThrowingBean, Object> worker = new JavaBeanTesterWorker<>(
@@ -532,6 +574,12 @@ class JavaBeanTesterTest {
         private String value;
 
         /**
+         * Instantiates a new setter only bean.
+         */
+        SetterOnlyBean() {
+        }
+
+        /**
          * Sets the value.
          *
          * @param value
@@ -542,77 +590,165 @@ class JavaBeanTesterTest {
         }
     }
 
+    /**
+     * The Class GetterSetterThrowingBean.
+     */
     public static class GetterSetterThrowingBean {
+        /** The value. */
         private String value;
 
+        /**
+         * Instantiates a new getter setter throwing bean.
+         */
         public GetterSetterThrowingBean() {
         }
 
+        /**
+         * Gets the value.
+         *
+         * @return the value
+         */
         public String getValue() {
             return this.value;
         }
 
+        /**
+         * Sets the value.
+         *
+         * @param value
+         *            the value
+         */
         public void setValue(final String value) {
             throw new IllegalStateException("setter-failure");
         }
     }
 
+    /**
+     * The Class ClearThrowingBean.
+     */
     public static class ClearThrowingBean {
+        /**
+         * Instantiates a new clear throwing bean.
+         */
         public ClearThrowingBean() {
         }
 
+        /**
+         * Clear.
+         */
         public void clear() {
             throw new IllegalStateException("clear-failure");
         }
     }
 
+    /**
+     * The Class ConstructorThrowingBean.
+     */
     public static class ConstructorThrowingBean {
+        /**
+         * Instantiates a new constructor throwing bean.
+         */
         public ConstructorThrowingBean() {
         }
 
+        /**
+         * Instantiates a new constructor throwing bean.
+         *
+         * @param value
+         *            the value
+         */
         public ConstructorThrowingBean(final String value) {
             throw new IllegalStateException(value);
         }
     }
 
+    /**
+     * The Class SerializableWithFailingReadObject.
+     */
     public static class SerializableWithFailingReadObject implements java.io.Serializable {
+        /** The serial version uid. */
         private static final long serialVersionUID = 1L;
 
+        /** The value. */
         private String value = "ok";
 
+        /**
+         * Instantiates a new serializable with failing read object.
+         */
         public SerializableWithFailingReadObject() {
         }
 
+        /**
+         * Gets the value.
+         *
+         * @return the value
+         */
         public String getValue() {
             return this.value;
         }
 
+        /**
+         * Sets the value.
+         *
+         * @param value
+         *            the value
+         */
         public void setValue(final String value) {
             this.value = value;
         }
 
+        /**
+         * Read object.
+         *
+         * @param stream
+         *            the stream
+         * @throws IOException
+         *             the io exception
+         */
         @SuppressWarnings("unused")
         private void readObject(final ObjectInputStream stream) throws IOException {
             throw new IOException("deserialize-failure");
         }
     }
 
+    /**
+     * The Class CopyFailureAfterLoadBean.
+     */
     public static class CopyFailureAfterLoadBean {
+        /** The set calls. */
         private static int setCalls;
 
+        /** The value. */
         private String value;
 
+        /**
+         * Instantiates a new copy failure after load bean.
+         */
         public CopyFailureAfterLoadBean() {
         }
 
+        /**
+         * Reset set calls.
+         */
         static void resetSetCalls() {
             setCalls = 0;
         }
 
+        /**
+         * Gets the value.
+         *
+         * @return the value
+         */
         public String getValue() {
             return this.value;
         }
 
+        /**
+         * Sets the value.
+         *
+         * @param value
+         *            the value
+         */
         public void setValue(final String value) {
             setCalls++;
             if (setCalls >= 5) {
@@ -639,34 +775,75 @@ class JavaBeanTesterTest {
         }
     }
 
+    /**
+     * The Class NoSetterBaseBean.
+     */
     public static class NoSetterBaseBean {
+        /**
+         * Instantiates a new no setter base bean.
+         */
         public NoSetterBaseBean() {
         }
     }
 
+    /**
+     * The Class ExtensionCopyFailureBean.
+     */
     public static class ExtensionCopyFailureBean {
+        /**
+         * Instantiates a new extension copy failure bean.
+         */
         public ExtensionCopyFailureBean() {
         }
 
+        /**
+         * Gets the value.
+         *
+         * @return the value
+         */
         public String getValue() {
             return "value";
         }
 
+        /**
+         * Sets the value.
+         *
+         * @param value
+         *            the value
+         */
         public void setValue(final String value) {
             throw new IllegalStateException("extension-copy-failure");
         }
     }
 
+    /**
+     * The Class EqualsSetterThrowingBean.
+     */
     public static class EqualsSetterThrowingBean {
+        /** The value. */
         private String value;
 
+        /**
+         * Instantiates a new equals setter throwing bean.
+         */
         public EqualsSetterThrowingBean() {
         }
 
+        /**
+         * Gets the value.
+         *
+         * @return the value
+         */
         public String getValue() {
             return this.value;
         }
 
+        /**
+         * Sets the value.
+         *
+         * @param value
+         *            the value
+         */
         public void setValue(final String value) {
             throw new IllegalStateException("equals-failure");
         }
@@ -676,8 +853,15 @@ class JavaBeanTesterTest {
      * Bean with no custom equals/hashCode – causes EqualsVerifier to fail.
      */
     static final class HashValue {
+        /** The hash code. */
         private final int hashCode;
 
+        /**
+         * Instantiates a new hash value.
+         *
+         * @param hashCode
+         *            the hash code
+         */
         HashValue(final int hashCode) {
             this.hashCode = hashCode;
         }

@@ -16,6 +16,12 @@ import org.junit.jupiter.api.Test;
 class ObjectMethodsTest {
 
     /**
+     * Instantiates a new object methods test.
+     */
+    ObjectMethodsTest() {
+    }
+
+    /**
      * Object methods.
      */
     @Test

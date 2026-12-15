@@ -29,6 +29,12 @@ import org.junit.jupiter.api.Assertions;
 public class ClassInstance<T> {
 
     /**
+     * Instantiates a new class instance.
+     */
+    public ClassInstance() {
+    }
+
+    /**
      * New instance. This will get the first available constructor to run the test on. This allows for instances where
      * there is intentionally not a no-arg constructor.
      *

@@ -16,6 +16,12 @@ import org.junit.jupiter.api.Test;
 class PrivateConstructorTest {
 
     /**
+     * Instantiates a new private constructor test.
+     */
+    PrivateConstructorTest() {
+    }
+
+    /**
      * Private constructor.
      */
     @Test

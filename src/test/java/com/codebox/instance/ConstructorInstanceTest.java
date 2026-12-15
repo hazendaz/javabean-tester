@@ -32,8 +32,15 @@ class ConstructorInstanceTest {
     @InjectMocks
     ConstructorInstance constructorInstance;
 
+    /** The mock constructor. */
     @Mock
     Constructor<?> mockConstructor;
+
+    /**
+     * Instantiates a new constructor instance test.
+     */
+    ConstructorInstanceTest() {
+    }
 
     /**
      * New instance instantiation exception.

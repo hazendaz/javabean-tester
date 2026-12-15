@@ -37,6 +37,12 @@ public class ExtensionBuilder<T> {
     private static final Logger logger = LoggerFactory.getLogger(ExtensionBuilder.class);
 
     /**
+     * Instantiates a new extension builder.
+     */
+    public ExtensionBuilder() {
+    }
+
+    /**
      * Generates a dynamic subclass of the given class with additional String properties and their getters/setters.
      *
      * @param clazz
