@@ -96,6 +96,7 @@ JavaBeanTester.builder(Test.class).testPrivateConstructor();
 
 ### Builder options
 
+* `iterations(count)` runs the selected test the specified number of times. The default is one run.
 * `checkEquals()` enables equals/hashCode/toString/canEqual verification.
 * `strictEqualsVerifier()` enables `checkEquals()` and fails the test if EqualsVerifier reports an assertion failure.
 * `checkSerializable()` fails fast when the class under test is not serializable and validates serializable round-tripping.
@@ -162,3 +163,27 @@ takes precedence over a type supplier regardless of registration order. All othe
   never call their suppliers.
 * Suppliers are local to the builder and can run multiple times. For equality checks, return consistent values
   for equivalent beans. A custom supplier also replaces the alternate and null samples used by `testEquals`.
+
+The tester checks each supplied value before passing it to a setter or constructor. Reference types accept
+`null` or any assignable value. Primitive types require the matching wrapper, such as `Integer` for `int`.
+For example, returning `"42"` for an `int` property fails with a message naming the bean and property and
+reporting `expected int but got java.lang.String`. The check uses the declared runtime type and does not
+inspect generic collection elements.
+
+### Repeating a test
+
+Use `iterations(count)` with a changing supplier to exercise several inputs in one test. This example
+checks ages 17, 18 and 19 in order:
+
+```java
+java.util.concurrent.atomic.AtomicInteger age = new java.util.concurrent.atomic.AtomicInteger(17);
+JavaBeanTester.builder(Person.class)
+    .iterations(3)
+    .valueForProperty("age", age::getAndIncrement)
+    .test();
+```
+
+The count must be positive. Each iteration runs the entire selected test and stops on the first failure.
+`test()` creates fresh beans, while `testInstance` and `testEquals` reuse the objects you pass in.
+After a successful `testInstance` call, the instance holds the last run's values. Repeating a test does
+not randomize the built-in samples or multiply the iteration count for nested beans.

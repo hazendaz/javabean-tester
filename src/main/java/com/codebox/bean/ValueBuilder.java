@@ -13,6 +13,7 @@ import com.codebox.enums.LoadType;
 import com.codebox.instance.ClassInstance;
 import com.codebox.instance.ConstructorInstance;
 
+import java.lang.invoke.MethodType;
 import java.lang.reflect.Array;
 import java.lang.reflect.Constructor;
 import java.math.BigDecimal;
@@ -40,6 +41,7 @@ import lombok.AccessLevel;
 import lombok.Data;
 import lombok.Getter;
 
+import org.junit.jupiter.api.Assertions;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -107,6 +109,28 @@ public class ValueBuilder {
     }
 
     /**
+     * Validate each sample before reflection unboxes it or passes it to the bean.
+     *
+     * @param supplier
+     *            the selected supplier
+     * @param type
+     *            the declared target type
+     * @param target
+     *            the property or type being populated
+     * @return the supplied sample
+     */
+    static Object suppliedValue(final Supplier<?> supplier, final Class<?> type, final String target) {
+        final Object value = supplier.get();
+        final Class<?> expected = type.isPrimitive() ? MethodType.methodType(type).wrap().returnType() : type;
+        if (value == null ? type.isPrimitive() : !expected.isInstance(value)) {
+            final String actual = value == null ? "null" : value.getClass().getTypeName();
+            Assertions.fail(
+                    "Invalid supplier value for " + target + ": expected " + type.getTypeName() + " but got " + actual);
+        }
+        return value;
+    }
+
+    /**
      * Builds the value.
      *
      * @param <T>
@@ -121,7 +145,7 @@ public class ValueBuilder {
     public <T> Object buildValue(final Class<T> clazz, final LoadType loadType) {
         final Supplier<?> supplier = this.typeSuppliers.get(clazz);
         if (supplier != null) {
-            return supplier.get();
+            return suppliedValue(supplier, clazz, "type " + clazz.getTypeName());
         }
         // Next check for a no-arg constructor
         final Constructor<?>[] ctrs = clazz.getConstructors();

@@ -39,6 +39,9 @@ public class JavaBeanTesterBuilder<T, E> {
     /** The worker. */
     private final JavaBeanTesterWorker<T, E> worker;
 
+    /** Number of runs per terminal method call. */
+    private int iterations = 1;
+
     /**
      * Instantiates a new java bean tester builder.
      *
@@ -59,6 +62,36 @@ public class JavaBeanTesterBuilder<T, E> {
      */
     JavaBeanTesterBuilder(final Class<T> clazz, final Class<E> extension) {
         this.worker = new JavaBeanTesterWorker<>(clazz, extension);
+    }
+
+    /**
+     * Repeats the selected test, stopping at the first failure. The default is one run. Supplied instances are reused
+     * across runs.
+     *
+     * @param count
+     *            number of runs
+     * @return this builder
+     * @throws IllegalArgumentException
+     *             if the count is less than one
+     */
+    public JavaBeanTesterBuilder<T, E> iterations(final int count) {
+        if (count < 1) {
+            throw new IllegalArgumentException("iterations must be at least 1, got " + count);
+        }
+        this.iterations = count;
+        return this;
+    }
+
+    /**
+     * Repeat.
+     *
+     * @param test
+     *            the test
+     */
+    private void repeat(final Runnable test) {
+        for (int i = 0; i < this.iterations; i++) {
+            test.run();
+        }
     }
 
     /**
@@ -257,21 +290,21 @@ public class JavaBeanTesterBuilder<T, E> {
      * Runs the configured bean validation flow.
      */
     public void test() {
-        this.worker.test();
+        this.repeat(this.worker::test);
     }
 
     /**
      * Verifies that a private constructor can be exercised.
      */
     public void testPrivateConstructor() {
-        ConstructorInstance.inaccessible(this.worker.getClazz());
+        this.repeat(() -> ConstructorInstance.inaccessible(this.worker.getClazz()));
     }
 
     /**
      * Runs only the object-method checks for the configured class.
      */
     public void testObjectMethods() {
-        this.worker.equalsHashCodeToStringSymmetricTest();
+        this.repeat(this.worker::equalsHashCodeToStringSymmetricTest);
     }
 
     /**
@@ -281,7 +314,7 @@ public class JavaBeanTesterBuilder<T, E> {
      *            the instance to populate and verify
      */
     public void testInstance(final T instance) {
-        this.worker.getterSetterTests(instance);
+        this.repeat(() -> this.worker.getterSetterTests(instance));
     }
 
     /**
@@ -293,7 +326,7 @@ public class JavaBeanTesterBuilder<T, E> {
      *            the expected comparison instance
      */
     public void testEquals(final T instance, final T expected) {
-        this.worker.equalsTests(instance, expected);
+        this.repeat(() -> this.worker.equalsTests(instance, expected));
     }
 
 }

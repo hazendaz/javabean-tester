@@ -430,8 +430,11 @@ class JavaBeanTesterWorker<T, E> {
      * @return the object
      */
     private Object propertyValue(final PropertyDescriptor property, final Class<?> type, final LoadType loadType) {
-        final Supplier<?> supplier = this.propertySuppliers.get(property.getName());
-        return supplier == null ? this.buildValue(type, loadType) : supplier.get();
+        final Supplier<?> supplier = this.propertySuppliers.getOrDefault(property.getName(),
+                this.typeSuppliers.get(type));
+        return supplier == null ? this.buildValue(type, loadType)
+                : ValueBuilder.suppliedValue(supplier, type,
+                        "property '" + property.getName() + "' on " + this.clazz.getName());
     }
 
     /**

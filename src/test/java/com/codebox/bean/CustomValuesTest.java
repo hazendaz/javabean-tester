@@ -25,6 +25,124 @@ class CustomValuesTest {
     }
 
     /**
+     * Rejects non positive iterations.
+     */
+    @Test
+    void rejectsNonPositiveIterations() {
+        final var builder = JavaBeanTester.builder(Person.class);
+        Assertions.assertThrows(IllegalArgumentException.class, () -> builder.iterations(0));
+        Assertions.assertThrows(IllegalArgumentException.class, () -> builder.iterations(-1));
+    }
+
+    /**
+     * Runs once by default and repeats with fresh samples.
+     */
+    @Test
+    void runsOnceByDefaultAndRepeatsWithFreshSamples() {
+        final AtomicInteger calls = new AtomicInteger();
+        final var builder = JavaBeanTester.builder(Person.class).valueForProperty("age", calls::incrementAndGet);
+        builder.test();
+        Assertions.assertEquals(1, calls.get());
+        builder.iterations(3).test();
+        Assertions.assertEquals(4, calls.get());
+
+        final Person person = new Person();
+        builder.testInstance(person);
+        Assertions.assertEquals(7, person.getAge());
+    }
+
+    /**
+     * Repeats nested generation once per run.
+     */
+    @Test
+    void repeatsNestedGenerationOncePerRun() {
+        final AtomicInteger calls = new AtomicInteger();
+        final Outer outer = new Outer();
+        JavaBeanTester.builder(Outer.class).iterations(3).loadData().valueForProperty("name", () -> "outer")
+                .valueForType(String.class, () -> {
+                    calls.incrementAndGet();
+                    return "valid";
+                }).testInstance(outer);
+        Assertions.assertEquals(3, calls.get());
+        Assertions.assertEquals("valid", outer.getNested().getName());
+    }
+
+    /**
+     * Validates each sample and stops on first failure.
+     */
+    @Test
+    void validatesEachSampleAndStopsOnFirstFailure() {
+        final AtomicInteger calls = new AtomicInteger();
+        final AssertionError error = Assertions.assertThrows(AssertionError.class,
+                () -> JavaBeanTester.builder(Person.class).iterations(4)
+                        .valueForProperty("age", () -> calls.incrementAndGet() == 1 ? 42 : "wrong").test());
+        Assertions.assertEquals(2, calls.get());
+        Assertions.assertTrue(error.getMessage().contains(Person.class.getName()));
+        Assertions.assertTrue(error.getMessage().contains("age"));
+        Assertions.assertTrue(error.getMessage().contains("expected int but got java.lang.String"));
+    }
+
+    /**
+     * Rejects null for primitive property and constructor argument.
+     */
+    @Test
+    void rejectsNullForPrimitivePropertyAndConstructorArgument() {
+        final AssertionError property = Assertions.assertThrows(AssertionError.class,
+                () -> JavaBeanTester.builder(Person.class).valueForType(int.class, () -> null).test());
+        Assertions.assertTrue(property.getMessage().contains("age"));
+        Assertions.assertTrue(property.getMessage().contains("expected int but got null"));
+
+        final AssertionError constructor = Assertions.assertThrows(AssertionError.class,
+                () -> JavaBeanTester.builder(Quantity.class).valueForType(int.class, () -> null).test());
+        Assertions.assertTrue(constructor.getMessage().contains("expected int but got null"));
+    }
+
+    /**
+     * Validates reference types during equality checks.
+     */
+    @Test
+    void validatesReferenceTypesDuringEqualityChecks() {
+        final AssertionError error = Assertions.assertThrows(AssertionError.class, () -> JavaBeanTester
+                .builder(Person.class).valueForProperty("city", () -> 123).testEquals(new Person(), new Person()));
+        Assertions.assertTrue(error.getMessage().contains("city"));
+        Assertions.assertTrue(error.getMessage().contains("expected java.lang.String but got java.lang.Integer"));
+    }
+
+    /**
+     * Accepts implementations of declared interfaces.
+     */
+    @Test
+    void acceptsImplementationsOfDeclaredInterfaces() {
+        final Text text = new Text();
+        JavaBeanTester.builder(Text.class).valueForType(CharSequence.class, () -> "sample").testInstance(text);
+        Assertions.assertEquals("sample", text.getContent());
+    }
+
+    /**
+     * The Record Quantity.
+     *
+     * @param amount
+     *            the amount
+     */
+    public record Quantity(int amount) {
+    }
+
+    /**
+     * The Class Text.
+     */
+    @Data
+    public static final class Text {
+        /** The content. */
+        private CharSequence content;
+
+        /**
+         * Instantiates a new text.
+         */
+        public Text() {
+        }
+    }
+
+    /**
      * Property overrides type regardless of registration order.
      */
     @Test
