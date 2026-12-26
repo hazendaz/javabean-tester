@@ -163,6 +163,7 @@ class JavaBeanTesterWorker<T, E> {
      *            the l
      * @param type
      *            the type
+     *
      * @return the l
      */
     private <L> L newInstance(final Class<L> type) {
@@ -218,6 +219,7 @@ class JavaBeanTesterWorker<T, E> {
      *            the instance
      * @param compareDefaults
      *            the compare defaults
+     *
      * @return true, if successful
      */
     private boolean populate(final T instance, final boolean compareDefaults) {
@@ -420,6 +422,7 @@ class JavaBeanTesterWorker<T, E> {
      *            the type
      * @param loadType
      *            the load type
+     *
      * @return the object
      */
     private Object propertyValue(final PropertyDescriptor property, final Class<?> type, final LoadType loadType) {
@@ -437,6 +440,7 @@ class JavaBeanTesterWorker<T, E> {
      *
      * @param name
      *            the name
+     *
      * @return the set
      */
     private Set<String> nestedSkips(final String name) {
@@ -544,6 +548,7 @@ class JavaBeanTesterWorker<T, E> {
      *            the value
      * @param targetType
      *            the target type
+     *
      * @return the object
      */
     private static Object convertBoolean(final Object value, final Class<?> targetType) {
@@ -755,6 +760,7 @@ class JavaBeanTesterWorker<T, E> {
      *
      * @param property
      *            the property to check
+     *
      * @return a matching getter or null if the property cannot be tested
      */
     private Method matchingGetter(final PropertyDescriptor property) {
@@ -844,7 +850,9 @@ class JavaBeanTesterWorker<T, E> {
      *            the properties
      * @param path
      *            the path
+     *
      * @return true, if successful
+     *
      * @throws IntrospectionException
      *             the introspection exception
      */

@@ -10,7 +10,6 @@ package com.codebox.bean;
 
 /**
  * The Class SimpleNonSerializableBean.
- *
  * <p>
  * A minimal bean with one getter/setter and NO {@link java.io.Serializable} implementation. Used to exercise the
  * {@code checkSerializable == ON} failure path in {@code JavaBeanTesterWorker.checkSerializableTest()} (L338-339).

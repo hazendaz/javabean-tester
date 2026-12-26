@@ -631,6 +631,7 @@ class ByteBuddyBeanCopierTest {
          *
          * @param name
          *            the name
+         *
          * @return this
          */
         public FluentSetterBean setName(final String name) {

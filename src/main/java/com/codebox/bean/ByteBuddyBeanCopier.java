@@ -116,6 +116,7 @@ public final class ByteBuddyBeanCopier {
      *
      * @param method
      *            the method
+     *
      * @return true, if is getter
      */
     private static boolean isGetter(Method method) {
@@ -132,6 +133,7 @@ public final class ByteBuddyBeanCopier {
      *
      * @param method
      *            the method
+     *
      * @return true, if is setter
      */
     private static boolean isSetter(Method method) {
@@ -144,6 +146,7 @@ public final class ByteBuddyBeanCopier {
      *
      * @param type
      *            the type
+     *
      * @return true, if is boolean type
      */
     private static boolean isBooleanType(Class<?> type) {
@@ -155,6 +158,7 @@ public final class ByteBuddyBeanCopier {
      *
      * @param getter
      *            the getter
+     *
      * @return the string
      */
     private static String extractPropertyName(Method getter) {
@@ -180,6 +184,7 @@ public final class ByteBuddyBeanCopier {
          *            the value
          * @param targetType
          *            the target type
+         *
          * @return the object
          */
         Object convert(Object value, Class<?> targetType);

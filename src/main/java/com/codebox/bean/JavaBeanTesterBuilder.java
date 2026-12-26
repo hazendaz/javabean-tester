@@ -24,7 +24,6 @@ import java.util.function.Supplier;
 
 /**
  * Fluent configuration object returned by {@link JavaBeanTester#builder(Class)}.
- *
  * <p>
  * Configure optional checks by chaining methods such as {@link #checkEquals()}, {@link #checkSerializable()},
  * {@link #loadData()}, or {@link #skip(String...)}, then finish with a terminal method such as {@link #test()},
@@ -72,7 +71,9 @@ public class JavaBeanTesterBuilder<T, E> {
      *
      * @param count
      *            number of runs
+     *
      * @return this builder
+     *
      * @throws IllegalArgumentException
      *             if the count is less than one
      */
@@ -177,6 +178,7 @@ public class JavaBeanTesterBuilder<T, E> {
      *
      * @param value
      *            whether to propagate EqualsVerifier failures
+     *
      * @return this builder
      */
     public JavaBeanTesterBuilder<T, E> strictEqualsVerifier(final boolean value) {
@@ -240,6 +242,7 @@ public class JavaBeanTesterBuilder<T, E> {
      *            the declared type, such as {@code int.class}
      * @param supplier
      *            the source of test values
+     *
      * @return this builder
      */
     public <V> JavaBeanTesterBuilder<T, E> valueForType(final Class<V> type, final Supplier<? extends V> supplier) {
@@ -254,6 +257,7 @@ public class JavaBeanTesterBuilder<T, E> {
      *            the JavaBeans property name
      * @param supplier
      *            the source of test values
+     *
      * @return this builder
      */
     public JavaBeanTesterBuilder<T, E> valueForProperty(final String name, final Supplier<?> supplier) {
@@ -267,6 +271,7 @@ public class JavaBeanTesterBuilder<T, E> {
      *
      * @param provider
      *            receives the declared type and returns a sample or {@link Optional#empty()} to defer
+     *
      * @return this builder
      */
     public JavaBeanTesterBuilder<T, E> valueProvider(final Function<Class<?>, ? extends Optional<?>> provider) {

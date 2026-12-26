@@ -48,7 +48,9 @@ public class ExtensionBuilder<T> {
      *
      * @param clazz
      *            the class to extend
+     *
      * @return the generated class
+     *
      * @throws NotFoundException
      *             if the class cannot be found in the class pool
      * @throws CannotCompileException
@@ -99,7 +101,9 @@ public class ExtensionBuilder<T> {
      *            the name of the field
      * @param fieldClass
      *            the type of the field
+     *
      * @return the generated getter method
+     *
      * @throws CannotCompileException
      *             if the method cannot be compiled
      */
@@ -123,7 +127,9 @@ public class ExtensionBuilder<T> {
      *            the name of the field
      * @param fieldClass
      *            the type of the field
+     *
      * @return the generated setter method
+     *
      * @throws CannotCompileException
      *             if the method cannot be compiled
      */
@@ -143,7 +149,9 @@ public class ExtensionBuilder<T> {
      *
      * @param clazz
      *            the Java class to resolve
+     *
      * @return the corresponding CtClass
+     *
      * @throws NotFoundException
      *             if the class cannot be found in the class pool
      */

@@ -120,6 +120,7 @@ public class ValueBuilder {
      *
      * @param type
      *            the type
+     *
      * @return true, if successful
      */
     private static boolean usesIdentityEquality(final Class<?> type) {
@@ -139,6 +140,7 @@ public class ValueBuilder {
      *            the declared target type
      * @param target
      *            the property or type being populated
+     *
      * @return the supplied sample
      */
     static Object suppliedValue(final Supplier<?> supplier, final Class<?> type, final String target) {
@@ -179,6 +181,7 @@ public class ValueBuilder {
      *            the load type
      * @param skipped
      *            the skipped
+     *
      * @return the object
      */
     <T> Object buildValue(final Class<T> clazz, final LoadType loadType, final Set<String> skipped) {
@@ -369,6 +372,7 @@ public class ValueBuilder {
      *            value of character object.
      * @param shortValue
      *            the short value
+     *
      * @return Object value determined by input class. If not found, returns null.
      */
     private static <T> Object setValues(final Class<T> clazz, final String string, final int arrayLength,

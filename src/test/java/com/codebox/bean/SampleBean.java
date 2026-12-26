@@ -167,6 +167,7 @@ public class SampleBean {
      *            the new string
      * @param internal
      *            the internal flag to set 'null' to string
+     *
      * @deprecated This is intended to cause skip logic for deprecated constructor.
      */
     @Deprecated

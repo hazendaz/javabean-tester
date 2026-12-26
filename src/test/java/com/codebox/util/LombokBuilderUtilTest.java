@@ -94,6 +94,7 @@ class LombokBuilderUtilTest {
          *
          * @param arg
          *            the arg
+         *
          * @return the with static builder with params
          */
         public static WithStaticBuilderWithParams builder(String arg) {

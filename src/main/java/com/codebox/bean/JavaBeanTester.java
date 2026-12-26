@@ -29,7 +29,6 @@ import net.bytebuddy.matcher.ElementMatchers;
 
 /**
  * Entry point for configuring tests of JavaBean-style value objects.
- *
  * <p>
  * Start with one of the {@code builder(...)} factory methods, enable any optional checks, and finish with a terminal
  * method on {@link JavaBeanTesterBuilder}.
@@ -45,7 +44,6 @@ public enum JavaBeanTester {
 
     /**
      * Creates a builder for the supplied class using the default extension strategy.
-     *
      * <p>
      * This overload is the preferred entry point. Final classes fall back to {@link Object} for extension comparisons,
      * classes with a public static no-argument {@code builder()} skip generated extensions, and other classes receive a
@@ -57,6 +55,7 @@ public enum JavaBeanTester {
      *            the class under test
      *
      * @return a builder for configuring and running bean tests
+     *
      * @throws IllegalStateException
      *             if extension generation fails. Use {@code builder(clazz, null)} to skip extension comparisons.
      */
@@ -84,6 +83,7 @@ public enum JavaBeanTester {
      *
      * @param clazz
      *            the clazz
+     *
      * @return the string
      */
     static String extensionHint(final Class<?> clazz) {
@@ -98,6 +98,7 @@ public enum JavaBeanTester {
      *            the t
      * @param clazz
      *            the clazz
+     *
      * @return the class
      */
     private static <T> Class<? extends T> generateExtension(final Class<T> clazz) {
@@ -116,7 +117,6 @@ public enum JavaBeanTester {
 
     /**
      * Creates a builder with an explicitly supplied extension type.
-     *
      * <p>
      * Pass {@code null} to disable extension generation entirely, or provide a custom extension type when equality
      * verification should use a known subclass instead of the generated one.
@@ -153,6 +153,7 @@ public enum JavaBeanTester {
          *
          * @param object
          *            The object to check can equals
+         *
          * @return boolean of can equals
          */
         @IgnoreForBinding
@@ -167,6 +168,7 @@ public enum JavaBeanTester {
          *            the extension
          * @param other
          *            the comparison object
+         *
          * @return whether both have the same runtime type
          */
         public static boolean canEqual(@This final Object self, @Argument(0) final Object other) {
@@ -194,6 +196,7 @@ public enum JavaBeanTester {
          *            the self
          * @param other
          *            the other
+         *
          * @return true, if successful
          */
         public static boolean equals(@This Object self, @Argument(0) Object other) {

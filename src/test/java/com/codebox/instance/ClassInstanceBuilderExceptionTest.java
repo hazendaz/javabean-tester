@@ -72,6 +72,7 @@ class ClassInstanceBuilderExceptionTest {
              * Builds the.
              *
              * @return the builder throws
+             *
              * @throws Exception
              *             the exception
              */

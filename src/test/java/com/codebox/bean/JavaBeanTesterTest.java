@@ -359,6 +359,7 @@ class JavaBeanTesterTest {
          *
          * @param stream
          *            the stream
+         *
          * @throws IOException
          *             the io exception
          */
@@ -372,6 +373,7 @@ class JavaBeanTesterTest {
          *
          * @param stream
          *            the stream
+         *
          * @throws IOException
          *             the io exception
          * @throws ClassNotFoundException
@@ -848,6 +850,7 @@ class JavaBeanTesterTest {
          *
          * @param stream
          *            the stream
+         *
          * @throws IOException
          *             the io exception
          */

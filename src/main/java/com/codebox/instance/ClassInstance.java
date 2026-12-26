@@ -132,7 +132,9 @@ public class ClassInstance<T> {
      *            the class to instantiate
      * @param builderMethod
      *            the builder method
+     *
      * @return the instance created via builder
+     *
      * @throws IllegalAccessException
      *             the illegal access exception
      * @throws IllegalArgumentException

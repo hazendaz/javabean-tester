@@ -10,12 +10,10 @@ package com.codebox.bean;
 
 /**
  * The Class IdentityEqualsStringBean.
- *
  * <p>
  * A bean whose {@code equals} uses reference equality ({@code ==}) for its {@code String} field. This causes
  * {@code EqualsVerifier} to fail (it creates non-interned strings), which exercises the {@code AssertionError} catch
  * block in {@code JavaBeanTesterWorker.processEqualsVerifierSymmetricTest()} (L440-441).
- *
  * <p>
  * The worker's own checks still pass because {@link com.codebox.bean.ValueBuilder} always returns the same interned
  * {@code "TEST_VALUE"} literal, so two loaded instances share the same {@code String} reference.

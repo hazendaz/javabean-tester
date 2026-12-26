@@ -12,7 +12,6 @@ import java.io.Serializable;
 
 /**
  * The Class SerializableWithThreadFieldBean.
- *
  * <p>
  * A {@link Serializable} bean that holds a non-serializable {@link Thread} field initialised in the constructor.
  * Serializing an instance always throws {@link java.io.NotSerializableException} (a subtype of

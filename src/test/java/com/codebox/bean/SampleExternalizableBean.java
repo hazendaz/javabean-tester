@@ -15,7 +15,6 @@ import java.io.ObjectOutput;
 
 /**
  * The Class SampleExternalizableBean.
- *
  * <p>
  * A minimal {@link Externalizable} bean that uses identity equals ({@code Object.equals}). Its deserialized copy
  * compares unequal.

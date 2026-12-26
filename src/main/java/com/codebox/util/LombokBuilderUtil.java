@@ -28,6 +28,7 @@ public final class LombokBuilderUtil {
      *
      * @param clazz
      *            the clazz
+     *
      * @return the lombok builder method
      */
     public static Method getLombokBuilderMethod(final Class<?> clazz) {

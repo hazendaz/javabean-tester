@@ -223,6 +223,7 @@ class BeanEdgeCasesTest {
          *
          * @param index
          *            the index
+         *
          * @return the string
          */
         public String getItems(final int index) {

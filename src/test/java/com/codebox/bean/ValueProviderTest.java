@@ -49,6 +49,7 @@ class ValueProviderTest {
      *
      * @param type
      *            the type
+     *
      * @return the optional
      */
     private static Optional<Id> provideCode(final Class<?> type) {
@@ -173,7 +174,8 @@ class ValueProviderTest {
     /**
      * The Record Id.
      *
-     * @param number the number
+     * @param number
+     *            the number
      */
     public record Id(int number) implements Code {
     }
@@ -181,7 +183,8 @@ class ValueProviderTest {
     /**
      * The Record Required.
      *
-     * @param code the code
+     * @param code
+     *            the code
      */
     public record Required(Code code) {
         public Required {

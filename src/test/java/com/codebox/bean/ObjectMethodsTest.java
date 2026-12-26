@@ -94,7 +94,8 @@ class ObjectMethodsTest {
     /**
      * The Record BrokenHash.
      *
-     * @param number the number
+     * @param number
+     *            the number
      */
     public record BrokenHash(int number) {
         @Override
