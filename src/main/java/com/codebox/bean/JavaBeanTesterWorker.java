@@ -34,6 +34,7 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -238,7 +239,12 @@ class JavaBeanTesterWorker<T, E> {
                 // Build an instance of the bean that we are testing (each property test gets a new instance)
                 final T bean = this.newInstance(this.clazz);
 
-                // Call the set method, then check the same value comes back out of the get method
+                // Use a day valid in every month so February cannot roll into March on the probe.
+                if (this.clazz == Date.class && prop.getName().equals("month")) {
+                    final Calendar calendar = Calendar.getInstance();
+                    calendar.set(Calendar.DAY_OF_MONTH, 1);
+                    ((Date) bean).setTime(calendar.getTimeInMillis());
+                }
                 setter.invoke(bean, value);
 
                 if (compareDefaults && !changed) {
@@ -246,26 +252,7 @@ class JavaBeanTesterWorker<T, E> {
                 }
                 setter.invoke(instance, value);
 
-                final Object expectedValue = value;
-                Object actualValue = getter.invoke(bean);
-
-                // java.util.Date normalization patch
-                //
-                // Date is zero based so it adds 1 through normalization. Since we always pass '1' here, it is
-                // the same as stating February. Thus we roll over the month quite often into March towards
-                // end of the month resulting in '1' != '2' situation. The reason we pass '1' is that we are
-                // testing the content of the object and have no idea it is a date to start with. It is simply
-                // that it sees getters/setters and tries to load them appropriately. The underlying problem
-                // with that is that the Date object performs normalization to avoid dates like 2-30 that do
-                // not exist and is not a typical getter/setter use-case. It is also deprecated but we don't
-                // want to simply skip all deprecated items as we intend to test as much as possible.
-                //
-                if (this.clazz == Date.class && prop.getName().equals("month")
-                        && expectedValue.equals(Integer.valueOf("1")) && actualValue.equals(Integer.valueOf("2"))) {
-                    actualValue = Integer.valueOf("1");
-                }
-
-                Assertions.assertEquals(expectedValue, actualValue, String.format(
+                Assertions.assertEquals(value, getter.invoke(bean), String.format(
                         "Failed while testing property '%s' of class '%s'", prop.getName(), this.clazz.getName()));
 
                 // Exercise a second write only on the probe, leaving the supplied instance populated as before.
@@ -551,6 +538,19 @@ class JavaBeanTesterWorker<T, E> {
     }
 
     /**
+     * Convert boolean.
+     *
+     * @param value
+     *            the value
+     * @param targetType
+     *            the target type
+     * @return the object
+     */
+    private static Object convertBoolean(final Object value, final Class<?> targetType) {
+        return targetType == boolean.class && value == null ? Boolean.FALSE : value;
+    }
+
+    /**
      * Process class equals hash code to string symmetric test.
      *
      * @param x
@@ -609,12 +609,7 @@ class JavaBeanTesterWorker<T, E> {
         // Create Immutable Instance
         try {
             final T e = this.newInstance(this.clazz);
-            ByteBuddyBeanCopier.copy(x, e, (value, targetType) -> {
-                if (targetType == boolean.class) {
-                    return value == null ? Boolean.FALSE : value;
-                }
-                return value;
-            }, this.skipThese);
+            ByteBuddyBeanCopier.copy(x, e, JavaBeanTesterWorker::convertBoolean, this.skipThese);
             Assertions.assertEquals(e, x);
             Assertions.assertEquals(e.hashCode(), x.hashCode());
         } catch (final Exception e) {
@@ -678,12 +673,7 @@ class JavaBeanTesterWorker<T, E> {
         // Create Extension Immutable Instance
         try {
             final E e = this.newInstance(this.extension);
-            ByteBuddyBeanCopier.copy(ext, e, (value, targetType) -> {
-                if (targetType == boolean.class) {
-                    return value == null ? Boolean.FALSE : value;
-                }
-                return value;
-            }, this.skipThese);
+            ByteBuddyBeanCopier.copy(ext, e, JavaBeanTesterWorker::convertBoolean, this.skipThese);
             Assertions.assertEquals(e, ext);
             Assertions.assertEquals(e.hashCode(), ext.hashCode());
         } catch (final Exception e) {
@@ -867,10 +857,14 @@ class JavaBeanTesterWorker<T, E> {
             final String name = parts[i];
             final PropertyDescriptor property = Arrays.stream(properties).filter(p -> p.getName().equals(name))
                     .findFirst().orElse(null);
-            if (property == null || property.getPropertyType() == null) {
+            if (property == null) {
                 return false;
             }
             if (i + 1 < parts.length) {
+                // An indexed-only property has no single bean type to traverse.
+                if (property.getPropertyType() == null) {
+                    return false;
+                }
                 properties = Introspector.getBeanInfo(property.getPropertyType()).getPropertyDescriptors();
             }
         }

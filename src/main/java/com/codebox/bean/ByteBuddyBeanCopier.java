@@ -8,6 +8,7 @@
  */
 package com.codebox.bean;
 
+import java.beans.Introspector;
 import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.Map;
@@ -62,10 +63,10 @@ public final class ByteBuddyBeanCopier {
 
         for (Method method : clazz.getMethods()) {
             if (ByteBuddyBeanCopier.isGetter(method)) {
-                String property = ByteBuddyBeanCopier.decapitalize(ByteBuddyBeanCopier.extractPropertyName(method));
+                String property = Introspector.decapitalize(ByteBuddyBeanCopier.extractPropertyName(method));
                 getters.put(property, method);
             } else if (ByteBuddyBeanCopier.isSetter(method)) {
-                String property = ByteBuddyBeanCopier.decapitalize(method.getName().substring(3));
+                String property = Introspector.decapitalize(method.getName().substring(3));
                 setters.put(property, method);
             }
         }
@@ -79,21 +80,25 @@ public final class ByteBuddyBeanCopier {
             Method getter = getters.get(property);
 
             try {
-                Object value = null;
-                if (getter != null) {
-                    value = getter.invoke(source);
-                } else if (isBooleanType(setter.getParameterTypes()[0])) {
-                    // Try 'is' method for Boolean if getter is missing
-                    String isMethodName = "is" + ByteBuddyBeanCopier.capitalize(property);
+                if (getter == null) {
+                    if (!isBooleanType(setter.getParameterTypes()[0])) {
+                        continue;
+                    }
+                    // A mixed-case setter such as setuRL may pair with isURL.
+                    String suffix = Character.toUpperCase(property.charAt(0)) + property.substring(1);
+                    if (skipped.contains(Introspector.decapitalize(suffix))) {
+                        continue;
+                    }
                     try {
-                        Method isMethod = clazz.getMethod(isMethodName);
-                        if (isBooleanType(isMethod.getReturnType())) {
-                            value = isMethod.invoke(source);
-                        }
-                    } catch (NoSuchMethodException ignored) {
-                        // No 'is' method, skip
+                        getter = clazz.getMethod("is" + suffix);
+                    } catch (NoSuchMethodException e) {
+                        continue;
+                    }
+                    if (!isBooleanType(getter.getReturnType())) {
+                        continue;
                     }
                 }
+                Object value = getter.invoke(source);
                 if (converter != null && isBooleanType(setter.getParameterTypes()[0])) {
                     value = converter.convert(value, setter.getParameterTypes()[0]);
                 }
@@ -130,7 +135,7 @@ public final class ByteBuddyBeanCopier {
      * @return true, if is setter
      */
     private static boolean isSetter(Method method) {
-        return method.getName().startsWith("set") && method.getParameterCount() == 1
+        return method.getName().startsWith("set") && method.getName().length() > 3 && method.getParameterCount() == 1
                 && method.getReturnType().equals(void.class);
     }
 
@@ -161,37 +166,6 @@ public final class ByteBuddyBeanCopier {
             return name.substring(2);
         }
         throw new IllegalArgumentException("Not a getter method: " + name);
-    }
-
-    /**
-     * Decapitalize.
-     *
-     * @param name
-     *            the name
-     * @return the string
-     */
-    private static String decapitalize(String name) {
-        if (name == null || name.isEmpty()) {
-            return name;
-        }
-        if (name.length() > 1 && Character.isUpperCase(name.charAt(1)) && Character.isUpperCase(name.charAt(0))) {
-            return name;
-        }
-        return Character.toLowerCase(name.charAt(0)) + name.substring(1);
-    }
-
-    /**
-     * Capitalize.
-     *
-     * @param name
-     *            the name
-     * @return the string
-     */
-    private static String capitalize(String name) {
-        if (name == null || name.isEmpty()) {
-            return name;
-        }
-        return Character.toUpperCase(name.charAt(0)) + name.substring(1);
     }
 
     /**

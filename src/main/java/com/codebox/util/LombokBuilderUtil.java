@@ -33,7 +33,7 @@ public final class LombokBuilderUtil {
     public static Method getLombokBuilderMethod(final Class<?> clazz) {
         try {
             final Method builderMethod = clazz.getMethod("builder");
-            if (Modifier.isStatic(builderMethod.getModifiers()) && builderMethod.getParameterCount() == 0) {
+            if (Modifier.isStatic(builderMethod.getModifiers())) {
                 return builderMethod;
             }
         } catch (final NoSuchMethodException e) {

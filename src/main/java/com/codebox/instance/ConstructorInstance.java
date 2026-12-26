@@ -57,10 +57,10 @@ public final class ConstructorInstance {
         Assertions.assertFalse(ctor.canAccess(null), "Utility class constructor should be inaccessible");
         // Make accessible 'true' in order to test following assert.
         ctor.setAccessible(true);
-        final Object object = ConstructorInstance.newInstance(ctor);
-        Assertions.assertEquals(clazz, object == null ? "null" : object.getClass(),
-                "You would expect the constructor to return the expected type");
-        // Set accessible back to 'false'
-        ctor.setAccessible(false);
+        try {
+            Assertions.assertInstanceOf(clazz, ConstructorInstance.newInstance(ctor));
+        } finally {
+            ctor.setAccessible(false);
+        }
     }
 }

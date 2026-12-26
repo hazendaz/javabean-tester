@@ -11,6 +11,7 @@ package com.codebox.bean;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.Set;
 
 import lombok.Data;
 
@@ -214,6 +215,20 @@ class ByteBuddyBeanCopierTest {
     }
 
     /**
+     * Boolean fallback honors both accessor names when skipping.
+     */
+    @Test
+    void booleanFallbackHonorsBothAccessorNamesWhenSkipping() {
+        final var source = new BooleanFallbackMismatchBean();
+        source.setuRL(true);
+        final var target = new BooleanFallbackMismatchBean();
+        ByteBuddyBeanCopier.copy(source, target, null, Set.of("URL"));
+        Assertions.assertFalse(target.isURL());
+        ByteBuddyBeanCopier.copy(source, target, null, Set.of("uRL"));
+        Assertions.assertFalse(target.isURL());
+    }
+
+    /**
      * The Class PrimitiveSetterOnlySource.
      */
     static class PrimitiveSetterOnlySource {
@@ -390,26 +405,26 @@ class ByteBuddyBeanCopierTest {
     }
 
     /**
-     * Test that a setter named "set" (empty property name) does not throw and exercises the decapitalize/capitalize
-     * empty-string branches (L154-155, L171-172).
+     * Methods with an accessor prefix alone do not define a property.
      */
     @Test
     void testCopyWithEmptyPropertyName() {
         var source = new EmptyPropertyNameBean();
         var target = new EmptyPropertyNameBean();
-        Assertions.assertDoesNotThrow(() -> ByteBuddyBeanCopier.copy(source, target, null));
+        ByteBuddyBeanCopier.copy(source, target, (value, type) -> Boolean.TRUE);
+        Assertions.assertFalse(target.val);
     }
 
     /**
-     * Test that a void-returning "getter" (not recognised by isGetter) causes the copier to treat the property as
-     * getter-less and exercises the non-boolean setter without getter branch (L65 false, L101 void-getter branch).
+     * A void-returning method cannot supply a property value.
      */
     @Test
     void testCopyWithVoidReturningGetterMethod() {
         var source = new VoidGetterBean();
         var target = new VoidGetterBean();
-        // Should copy silently: void "getter" not recognised, String setter copies null
-        Assertions.assertDoesNotThrow(() -> ByteBuddyBeanCopier.copy(source, target, null));
+        target.setName("keep");
+        ByteBuddyBeanCopier.copy(source, target, null);
+        Assertions.assertEquals("keep", target.name);
     }
 
     /**
@@ -487,6 +502,22 @@ class ByteBuddyBeanCopierTest {
          * Instantiates a new empty property name bean.
          */
         EmptyPropertyNameBean() {
+        }
+
+        /**
+         * Is.
+         *
+         * @return true, if successful
+         */
+        public boolean is() {
+            return true;
+        }
+
+        /**
+         * Set value.
+         */
+        public void setValue() {
+            Assertions.fail("Missing setter argument");
         }
 
         /**
