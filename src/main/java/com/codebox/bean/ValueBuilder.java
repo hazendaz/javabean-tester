@@ -16,6 +16,7 @@ import com.codebox.instance.ConstructorInstance;
 import java.lang.invoke.MethodType;
 import java.lang.reflect.Array;
 import java.lang.reflect.Constructor;
+import java.lang.reflect.Modifier;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -30,11 +31,13 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 import lombok.AccessLevel;
@@ -57,6 +60,10 @@ public class ValueBuilder {
     /** The type suppliers. */
     @Getter(AccessLevel.NONE)
     private final Map<Class<?>, Supplier<?>> typeSuppliers;
+
+    /** Fallbacks for unsupported types. */
+    @Getter(AccessLevel.NONE)
+    private final List<Function<Class<?>, ? extends Optional<?>>> valueProviders;
 
     /** Types already being populated on this branch. */
     @Getter(AccessLevel.NONE)
@@ -84,7 +91,7 @@ public class ValueBuilder {
      * Instantiates a new value builder.
      */
     public ValueBuilder() {
-        this(new HashMap<>(), Collections.emptySet(), null);
+        this(new HashMap<>(), Collections.emptySet(), null, List.of());
     }
 
     /**
@@ -96,10 +103,14 @@ public class ValueBuilder {
      *            types already on the current path
      * @param identityValues
      *            shared samples for equality checks, or null for independent generation
+     * @param valueProviders
+     *            ordered fallbacks for unsupported types
      */
     ValueBuilder(final Map<Class<?>, Supplier<?>> typeSuppliers, final Set<Class<?>> ancestors,
-            final Map<SampleKey, Object> identityValues) {
+            final Map<SampleKey, Object> identityValues,
+            final List<Function<Class<?>, ? extends Optional<?>>> valueProviders) {
         this.typeSuppliers = typeSuppliers;
+        this.valueProviders = valueProviders;
         this.ancestors = ancestors;
         this.identityValues = identityValues;
     }
@@ -175,10 +186,13 @@ public class ValueBuilder {
         if (supplier != null) {
             return suppliedValue(supplier, clazz, "type " + clazz.getTypeName());
         }
+        if (loadType == LoadType.NULL_DATA) {
+            return ValueBuilder.setNullValues(clazz);
+        }
         // Next check for a no-arg constructor
         final Constructor<?>[] ctrs = clazz.getConstructors();
         for (final Constructor<?> ctr : ctrs) {
-            if (ctr.getParameterTypes().length == 0 && clazz != String.class) {
+            if (ctr.getParameterCount() == 0 && clazz != String.class && !Modifier.isAbstract(clazz.getModifiers())) {
                 if (this.loadData == LoadData.ON && !this.ancestors.contains(clazz)) {
                     final SampleKey key = new SampleKey(clazz, skipped);
                     if (this.identityValues != null && this.identityValues.containsKey(key)) {
@@ -189,6 +203,7 @@ public class ValueBuilder {
                     beanTesterWorker.setIdentityValues(this.identityValues);
                     beanTesterWorker.getAncestors().addAll(this.ancestors);
                     beanTesterWorker.getTypeSuppliers().putAll(this.typeSuppliers);
+                    beanTesterWorker.getValueProviders().addAll(this.valueProviders);
                     beanTesterWorker.setLoadData(this.loadData);
                     final T nested = new ClassInstance<T>(this).newInstance(clazz);
                     beanTesterWorker.getterSetterTests(nested);
@@ -203,21 +218,9 @@ public class ValueBuilder {
         }
 
         // Specific rules for common classes
-        Object returnObject = null;
-        switch (loadType) {
-            case ALTERNATE_DATA:
-                returnObject = ValueBuilder.setAlternateValues(clazz);
-                break;
-            case NULL_DATA:
-                returnObject = ValueBuilder.setNullValues(clazz);
-                break;
-            case STANDARD_DATA:
-            default:
-                returnObject = ValueBuilder.setStandardValues(clazz);
-                break;
-        }
-
-        if (returnObject != null || loadType == LoadType.NULL_DATA) {
+        final Object returnObject = loadType == LoadType.ALTERNATE_DATA ? ValueBuilder.setAlternateValues(clazz)
+                : ValueBuilder.setStandardValues(clazz);
+        if (returnObject != null) {
             return returnObject;
         }
 
@@ -273,15 +276,22 @@ public class ValueBuilder {
             return LoggerFactory.getLogger(clazz);
         }
 
-        if (clazz.isEnum()) {
+        if (clazz.isEnum() && clazz.getEnumConstants().length > 0) {
             return clazz.getEnumConstants()[0];
         }
 
-        // XXX Add additional rules here
+        for (final Function<Class<?>, ? extends Optional<?>> provider : this.valueProviders) {
+            final Optional<?> sample = provider.apply(clazz);
+            if (sample == null) {
+                Assertions.fail(
+                        "Value provider for " + clazz.getTypeName() + " returned null. Use Optional.empty() to defer.");
+            }
+            if (sample.isPresent()) {
+                return suppliedValue(sample::get, clazz, "value provider for " + clazz.getTypeName());
+            }
+        }
 
-        // XXX Don't fail this...until alternative solution is determined
-        ValueBuilder.logger.warn(
-                "Unable to build value for class '{}', please raise ticket with JavaBeanTester for desired support.",
+        ValueBuilder.logger.warn("Unable to build value for class '{}'. Register a value supplier or provider.",
                 clazz.getName());
         return null;
     }

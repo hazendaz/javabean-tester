@@ -179,20 +179,46 @@ JavaBeanTester.builder(Person.class)
 ```
 
 Here, `email` gets the supplied address, other strings get `"Sample"`, and `age` gets `42`. A property supplier
-takes precedence over a type supplier regardless of registration order. All other values use the built-in defaults.
+takes precedence over a type supplier regardless of registration order. The tester then tries its built-in
+defaults followed by any registered fallback providers.
 
 * Type suppliers also apply to constructor arguments and nested properties tested with `loadData()`.
   Register `int.class` and `Integer.class` separately if you need both.
-* Property names follow JavaBeans conventions. Unknown or read-only names fail validation. Skipped properties
-  never call their suppliers.
+* `valueForProperty` requires a getter and setter with matching types. Unknown, read-only and write-only
+  properties fail validation before the supplier runs. A boxed `Boolean isActive()` getter paired with
+  `setActive(Boolean)` is supported. Skipped properties never call their suppliers.
 * Suppliers are local to the builder and can run multiple times. For equality checks, return consistent values
-  for equivalent beans. A custom supplier also replaces the alternate and null samples used by `testEquals`.
+  for equivalent beans. During `testEquals`, a nested bean receives an alternate sample and then `null`
+  before its original value is restored. An explicit property or type supplier replaces both samples.
 
 The tester checks each supplied value before passing it to a setter or constructor. Reference types accept
 `null` or any assignable value. Primitive types require the matching wrapper, such as `Integer` for `int`.
 For example, returning `"42"` for an `int` property fails with a message naming the bean and property and
 reporting `expected int but got java.lang.String`. The check uses the declared runtime type and does not
 inspect generic collection elements.
+
+### Fallback value providers
+
+Use `valueProvider` to handle types the tester cannot generate itself. For example, if an order has a
+property declared as the `CustomerId` interface, a provider can supply a concrete implementation:
+
+```java
+JavaBeanTester.builder(Order.class)
+    .valueProvider(type -> type == CustomerId.class
+        ? Optional.of(new LocalCustomerId(42))
+        : Optional.empty())
+    .loadData()
+    .test();
+```
+
+The callback receives the declared `Class<?>` and returns a `java.util.Optional`. You can register multiple
+providers or pass a method reference to a shared generator. Providers run in registration order. The first
+nonempty result must be assignable to the requested type. Return `Optional.empty()` to try the next provider.
+If all providers decline, the tester logs a warning and returns `null`.
+
+Providers apply to constructor arguments and nested properties as well as the bean's own properties.
+They are local to the builder and never replace an explicit supplier, a built-in value or the null sample
+in `testEquals`. Use `valueForType` to override an existing default.
 
 ### Repeating a test
 

@@ -40,7 +40,9 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 import lombok.Data;
@@ -68,6 +70,9 @@ class JavaBeanTesterWorker<T, E> {
 
     /** The type suppliers. */
     private final Map<Class<?>, Supplier<?>> typeSuppliers = new HashMap<>();
+
+    /** Fallbacks for unsupported types, in registration order. */
+    private final List<Function<Class<?>, ? extends Optional<?>>> valueProviders = new ArrayList<>();
 
     /** The property suppliers. */
     private final Map<String, Supplier<?>> propertySuppliers = new HashMap<>();
@@ -142,6 +147,7 @@ class JavaBeanTesterWorker<T, E> {
         final JavaBeanTesterWorker<E, Object> worker = new JavaBeanTesterWorker<>(this.extension);
         worker.setLoadData(this.loadData);
         worker.typeSuppliers.putAll(this.typeSuppliers);
+        worker.valueProviders.addAll(this.valueProviders);
         if (this.clazz.isAssignableFrom(this.extension)) {
             worker.propertySuppliers.putAll(this.propertySuppliers);
             worker.skipThese.addAll(this.skipThese);
@@ -159,7 +165,8 @@ class JavaBeanTesterWorker<T, E> {
      * @return the l
      */
     private <L> L newInstance(final Class<L> type) {
-        final ValueBuilder arguments = new ValueBuilder(this.typeSuppliers, this.ancestors, this.identityValues);
+        final ValueBuilder arguments = new ValueBuilder(this.typeSuppliers, this.ancestors, this.identityValues,
+                this.valueProviders);
         arguments.setLoadData(LoadData.ON);
         return new ClassInstance<L>(arguments).newInstance(type);
     }
@@ -216,86 +223,67 @@ class JavaBeanTesterWorker<T, E> {
         boolean changed = false;
         final PropertyDescriptor[] props = this.getProps(this.clazz);
         for (final PropertyDescriptor prop : props) {
-            Method getter = prop.getReadMethod();
-            final Method setter = prop.getWriteMethod();
-
-            // Java Metro Bug Patch (Boolean Wrapper usage of 'is' possible
-            if (getter == null && setter != null) {
-                final String isBooleanWrapper = "is" + setter.getName().substring(3);
-                try {
-                    getter = this.clazz.getMethod(isBooleanWrapper);
-                } catch (NoSuchMethodException | SecurityException e) {
-                    // Do nothing
-                }
+            final Method getter = this.matchingGetter(prop);
+            if (getter == null) {
+                continue;
             }
+            final Method setter = prop.getWriteMethod();
+            final Class<?> returnType = getter.getReturnType();
+            try {
+                // Build a value of the correct type to be passed to the set method
+                final boolean custom = this.propertySuppliers.containsKey(prop.getName())
+                        || this.typeSuppliers.containsKey(returnType);
+                final Object value = this.propertyValue(prop, returnType, LoadType.STANDARD_DATA);
 
-            if (getter != null && setter != null) {
-                // We have both a get and set method for this property
-                final Class<?> returnType = getter.getReturnType();
-                final Class<?>[] params = setter.getParameterTypes();
+                // Build an instance of the bean that we are testing (each property test gets a new instance)
+                final T bean = this.newInstance(this.clazz);
 
-                if (params.length == 1 && params[0] == returnType) {
-                    // The set method has 1 argument, which is of the same type as the return type of the get method, so
-                    // we can test this property
-                    try {
-                        // Build a value of the correct type to be passed to the set method
-                        final boolean custom = this.propertySuppliers.containsKey(prop.getName())
-                                || this.typeSuppliers.containsKey(returnType);
-                        final Object value = this.propertyValue(prop, returnType, LoadType.STANDARD_DATA);
+                // Call the set method, then check the same value comes back out of the get method
+                setter.invoke(bean, value);
 
-                        // Build an instance of the bean that we are testing (each property test gets a new instance)
-                        final T bean = this.newInstance(this.clazz);
+                if (compareDefaults && !changed) {
+                    changed = !Objects.deepEquals(getter.invoke(instance), value);
+                }
+                setter.invoke(instance, value);
 
-                        // Call the set method, then check the same value comes back out of the get method
-                        setter.invoke(bean, value);
+                final Object expectedValue = value;
+                Object actualValue = getter.invoke(bean);
 
-                        if (compareDefaults && !changed) {
-                            changed = !Objects.deepEquals(getter.invoke(instance), value);
-                        }
-                        setter.invoke(instance, value);
+                // java.util.Date normalization patch
+                //
+                // Date is zero based so it adds 1 through normalization. Since we always pass '1' here, it is
+                // the same as stating February. Thus we roll over the month quite often into March towards
+                // end of the month resulting in '1' != '2' situation. The reason we pass '1' is that we are
+                // testing the content of the object and have no idea it is a date to start with. It is simply
+                // that it sees getters/setters and tries to load them appropriately. The underlying problem
+                // with that is that the Date object performs normalization to avoid dates like 2-30 that do
+                // not exist and is not a typical getter/setter use-case. It is also deprecated but we don't
+                // want to simply skip all deprecated items as we intend to test as much as possible.
+                //
+                if (this.clazz == Date.class && prop.getName().equals("month")
+                        && expectedValue.equals(Integer.valueOf("1")) && actualValue.equals(Integer.valueOf("2"))) {
+                    actualValue = Integer.valueOf("1");
+                }
 
-                        final Object expectedValue = value;
-                        Object actualValue = getter.invoke(bean);
+                Assertions.assertEquals(expectedValue, actualValue, String.format(
+                        "Failed while testing property '%s' of class '%s'", prop.getName(), this.clazz.getName()));
 
-                        // java.util.Date normalization patch
-                        //
-                        // Date is zero based so it adds 1 through normalization. Since we always pass '1' here, it is
-                        // the same as stating February. Thus we roll over the month quite often into March towards
-                        // end of the month resulting in '1' != '2' situation. The reason we pass '1' is that we are
-                        // testing the content of the object and have no idea it is a date to start with. It is simply
-                        // that it sees getters/setters and tries to load them appropriately. The underlying problem
-                        // with that is that the Date object performs normalization to avoid dates like 2-30 that do
-                        // not exist and is not a typical getter/setter use-case. It is also deprecated but we don't
-                        // want to simply skip all deprecated items as we intend to test as much as possible.
-                        //
-                        if (this.clazz == Date.class && prop.getName().equals("month")
-                                && expectedValue.equals(Integer.valueOf("1"))
-                                && actualValue.equals(Integer.valueOf("2"))) {
-                            actualValue = Integer.valueOf("1");
-                        }
-
-                        Assertions.assertEquals(expectedValue, actualValue,
-                                String.format("Failed while testing property '%s' of class '%s'", prop.getName(),
-                                        this.clazz.getName()));
-
-                        // Exercise a second write only on the probe, leaving the supplied instance populated as before.
-                        if (!returnType.isArray() && !custom) {
-                            final Object alternate = ValueBuilder.setAlternateValues(returnType);
-                            if (alternate != null) {
-                                setter.invoke(bean, alternate);
-                                Assertions.assertEquals(alternate, getter.invoke(bean),
-                                        () -> "Failed alternate value for property '" + prop.getName() + "' of class '"
-                                                + this.clazz.getName() + "'");
-                            }
-                        }
-
-                    } catch (final IllegalAccessException | IllegalArgumentException | InvocationTargetException
-                            | SecurityException e) {
-                        Assertions.fail(String.format(
-                                "An exception was thrown while testing class '%s' with the property (getter/setter) '%s': '%s'",
-                                this.clazz.getName(), prop.getName(), e.toString()));
+                // Exercise a second write only on the probe, leaving the supplied instance populated as before.
+                if (!returnType.isArray() && !custom) {
+                    final Object alternate = ValueBuilder.setAlternateValues(returnType);
+                    if (alternate != null) {
+                        setter.invoke(bean, alternate);
+                        Assertions.assertEquals(alternate, getter.invoke(bean),
+                                () -> "Failed alternate value for property '" + prop.getName() + "' of class '"
+                                        + this.clazz.getName() + "'");
                     }
                 }
+
+            } catch (final IllegalAccessException | IllegalArgumentException | InvocationTargetException
+                    | SecurityException e) {
+                Assertions.fail(String.format(
+                        "An exception was thrown while testing class '%s' with the property (getter/setter) '%s': '%s'",
+                        this.clazz.getName(), prop.getName(), e.toString()));
             }
         }
         return changed;
@@ -493,7 +481,8 @@ class JavaBeanTesterWorker<T, E> {
      * @return the object
      */
     private <R> Object buildValue(final Class<R> returnType, final LoadType loadType, final Set<String> skipped) {
-        final ValueBuilder valueBuilder = new ValueBuilder(this.typeSuppliers, this.ancestors, this.identityValues);
+        final ValueBuilder valueBuilder = new ValueBuilder(this.typeSuppliers, this.ancestors, this.identityValues,
+                this.valueProviders);
         valueBuilder.setLoadData(this.loadData);
         return valueBuilder.buildValue(returnType, loadType, skipped);
     }
@@ -744,48 +733,55 @@ class JavaBeanTesterWorker<T, E> {
 
         final PropertyDescriptor[] props = this.getProps(instance.getClass());
         for (final PropertyDescriptor prop : props) {
-            Method getter = prop.getReadMethod();
-            final Method setter = prop.getWriteMethod();
-
-            // Java Metro Bug Patch (Boolean Wrapper usage of 'is' possible
-            if (getter == null && setter != null) {
-                final String isBooleanWrapper = "is" + setter.getName().substring(3);
-                try {
-                    getter = this.clazz.getMethod(isBooleanWrapper);
-                } catch (NoSuchMethodException | SecurityException e) {
-                    // Do nothing
-                }
+            final Method getter = this.matchingGetter(prop);
+            if (getter == null) {
+                continue;
             }
+            final Method setter = prop.getWriteMethod();
+            final Class<?> returnType = getter.getReturnType();
+            try {
+                // Save original value
+                final Object original = getter.invoke(instance);
 
-            if (getter != null && setter != null) {
-                // We have both a get and set method for this property
-                final Class<?> returnType = getter.getReturnType();
-                final Class<?>[] params = setter.getParameterTypes();
-
-                if (params.length == 1 && params[0] == returnType) {
-                    // The set method has 1 argument, which is of the same type as the return type of the get method, so
-                    // we can test this property
-                    try {
-                        // Save original value
-                        final Object original = getter.invoke(instance);
-
-                        final Object alternate = this.propertyValue(prop, returnType, LoadType.ALTERNATE_DATA);
-                        try (PropertyRestore restore = () -> setter.invoke(instance, original)) {
-                            setter.invoke(instance, alternate);
-                            assertEqualityContract(instance, expected);
-                            setter.invoke(instance, this.propertyValue(prop, returnType, LoadType.NULL_DATA));
-                            assertEqualityContract(instance, expected);
-                        }
-
-                    } catch (final IllegalAccessException | IllegalArgumentException | InvocationTargetException
-                            | SecurityException e) {
-                        Assertions.fail(
-                                String.format("An exception was thrown while testing the property (equals) '%s': '%s'",
-                                        prop.getName(), e.toString()));
-                    }
+                final Object alternate = this.propertyValue(prop, returnType, LoadType.ALTERNATE_DATA);
+                try (PropertyRestore restore = () -> setter.invoke(instance, original)) {
+                    setter.invoke(instance, alternate);
+                    assertEqualityContract(instance, expected);
+                    setter.invoke(instance, this.propertyValue(prop, returnType, LoadType.NULL_DATA));
+                    assertEqualityContract(instance, expected);
                 }
+
+            } catch (final IllegalAccessException | IllegalArgumentException | InvocationTargetException
+                    | SecurityException e) {
+                Assertions.fail(String.format("An exception was thrown while testing the property (equals) '%s': '%s'",
+                        prop.getName(), e.toString()));
             }
         }
+    }
+
+    /**
+     * Returns the getter usable with the property's setter, including boxed Boolean is-methods that the JavaBeans
+     * introspector does not recognize.
+     *
+     * @param property
+     *            the property to check
+     * @return a matching getter or null if the property cannot be tested
+     */
+    private Method matchingGetter(final PropertyDescriptor property) {
+        final Method setter = property.getWriteMethod();
+        if (setter == null) {
+            return null;
+        }
+        final Class<?> type = setter.getParameterTypes()[0];
+        Method getter = property.getReadMethod();
+        if (getter == null && type == Boolean.class) {
+            try {
+                getter = this.clazz.getMethod("is" + setter.getName().substring(3));
+            } catch (NoSuchMethodException | SecurityException e) {
+                return null;
+            }
+        }
+        return getter != null && getter.getReturnType() == type ? getter : null;
     }
 
     /**
@@ -798,7 +794,7 @@ class JavaBeanTesterWorker<T, E> {
      */
     private boolean classHasSetters(final Class<T> clazz) {
         return Arrays.stream(this.getProps(clazz))
-                .anyMatch(propertyDescriptor -> propertyDescriptor.getWriteMethod() != null);
+                .anyMatch(propertyDescriptor -> this.matchingGetter(propertyDescriptor) != null);
     }
 
     /**
@@ -815,12 +811,13 @@ class JavaBeanTesterWorker<T, E> {
             if (!this.propertySuppliers.isEmpty()) {
                 final Set<String> unknown = new HashSet<>(this.propertySuppliers.keySet());
                 for (final PropertyDescriptor prop : props) {
-                    if (prop.getWriteMethod() != null) {
+                    if (this.matchingGetter(prop) != null) {
                         unknown.remove(prop.getName());
                     }
                 }
                 if (!unknown.isEmpty()) {
-                    Assertions.fail("Unknown or read-only properties on " + clazz.getName() + ": " + unknown);
+                    Assertions.fail("Unknown, read-only, write-only or incompatible properties on " + clazz.getName()
+                            + ": " + unknown);
                 }
             }
             if (this.skipThese.isEmpty()) {

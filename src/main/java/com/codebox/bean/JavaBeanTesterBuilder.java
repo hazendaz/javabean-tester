@@ -18,6 +18,8 @@ import com.codebox.instance.ConstructorInstance;
 
 import java.util.Arrays;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -256,6 +258,19 @@ public class JavaBeanTesterBuilder<T, E> {
      */
     public JavaBeanTesterBuilder<T, E> valueForProperty(final String name, final Supplier<?> supplier) {
         this.worker.getPropertySuppliers().put(Objects.requireNonNull(name), Objects.requireNonNull(supplier));
+        return this;
+    }
+
+    /**
+     * Registers a fallback for types that suppliers and built-in generation do not handle. Providers run in
+     * registration order until one returns a value assignable to the requested type. Null samples bypass providers.
+     *
+     * @param provider
+     *            receives the declared type and returns a sample or {@link Optional#empty()} to defer
+     * @return this builder
+     */
+    public JavaBeanTesterBuilder<T, E> valueProvider(final Function<Class<?>, ? extends Optional<?>> provider) {
+        this.worker.getValueProviders().add(Objects.requireNonNull(provider, "provider"));
         return this;
     }
 
