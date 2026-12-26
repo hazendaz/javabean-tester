@@ -80,6 +80,9 @@ class JavaBeanTesterWorker<T, E> {
     /** The check equals. */
     private CheckEquals checkEquals;
 
+    /** Propagate EqualsVerifier failures instead of logging them. */
+    private boolean strictEqualsVerifier;
+
     /** The check serializable. */
     private CheckSerialize checkSerializable;
 
@@ -505,6 +508,9 @@ class JavaBeanTesterWorker<T, E> {
         try {
             EqualsVerifier.simple().forClass(this.clazz).suppress(Warning.BIGDECIMAL_EQUALITY).verify();
         } catch (AssertionError e) {
+            if (this.strictEqualsVerifier) {
+                throw e;
+            }
             JavaBeanTesterWorker.logger.warn("EqualsVerifier attempt failed: {}", e.getMessage());
         }
     }
@@ -561,17 +567,7 @@ class JavaBeanTesterWorker<T, E> {
                         String.format(".hashCode() should be equal for two instances of type %s with loaded data",
                                 this.clazz.getName()));
             } else {
-                // Part of the data loaded may be the same, so we cannot guarantee that equals and hashcode will be
-                // different, but we can at least check that they are not both the same
-                // Assertions.assertNotEquals(x, y);
-                // Assertions.assertNotEquals(x.hashCode(), y.hashCode());
-                if (x.hashCode() == y.hashCode()) {
-                    Assertions.assertEquals(x, y);
-                    Assertions.assertEquals(x.hashCode(), y.hashCode());
-                } else {
-                    Assertions.assertNotEquals(x, y);
-                    Assertions.assertNotEquals(x.hashCode(), y.hashCode());
-                }
+                assertEqualityContract(x, y);
             }
         }
 
@@ -585,6 +581,7 @@ class JavaBeanTesterWorker<T, E> {
                 return value;
             });
             Assertions.assertEquals(e, x);
+            Assertions.assertEquals(e.hashCode(), x.hashCode());
         } catch (final Exception e) {
             JavaBeanTesterWorker.logger.trace("Do nothing class is not mutable", e);
         }
@@ -599,12 +596,9 @@ class JavaBeanTesterWorker<T, E> {
      *            the ext
      */
     private void processExtensionEqualsHashCodeToStringSymmetricTest(final T y, final E ext) {
-        // Test Extension Equals, HashCode, and ToString on Empty Objects
+        // Test Extension Equals and ToString on Empty Objects
         Assertions.assertNotEquals(ext, y,
                 String.format(".equals() should not be equal for extension of type %s and empty object of type %s",
-                        this.extension.getName(), this.clazz.getName()));
-        Assertions.assertNotEquals(ext.hashCode(), y.hashCode(),
-                String.format(".hashCode() should not be equal for extension of type %s and empty object of type %s",
                         this.extension.getName(), this.clazz.getName()));
         Assertions.assertNotEquals(ext.toString(), y.toString(),
                 String.format(".toString() should not be equal for extension of type %s and empty object of type %s",
@@ -630,13 +624,9 @@ class JavaBeanTesterWorker<T, E> {
             // Populate Side Y
             this.getterSetterTests(y);
 
-            // ReTest Extension Equals, HashCode, and ToString
+            // ReTest Extension Equals and ToString
             Assertions.assertNotEquals(ext, y,
                     String.format(".equals() should not be equal for extension of type %s and empty object of type %s",
-                            this.extension.getName(), this.clazz.getName()));
-            Assertions.assertNotEquals(ext.hashCode(), y.hashCode(),
-                    String.format(
-                            ".hashCode() should not be equal for extension of type %s and empty object of type %s",
                             this.extension.getName(), this.clazz.getName()));
             Assertions.assertNotEquals(ext.toString(), y.toString(),
                     String.format(
@@ -660,8 +650,26 @@ class JavaBeanTesterWorker<T, E> {
                 return value;
             });
             Assertions.assertEquals(e, ext);
+            Assertions.assertEquals(e.hashCode(), ext.hashCode());
         } catch (final Exception e) {
             JavaBeanTesterWorker.logger.trace("Do nothing class is not mutable", e);
+        }
+    }
+
+    /**
+     * Check symmetry and the one-way implication from equality to matching hash codes.
+     *
+     * @param left
+     *            first object
+     * @param right
+     *            second object
+     */
+    private static void assertEqualityContract(final Object left, final Object right) {
+        if (left.equals(right)) {
+            Assertions.assertEquals(right, left);
+            Assertions.assertEquals(left.hashCode(), right.hashCode(), "Equal objects must have equal hash codes");
+        } else {
+            Assertions.assertNotEquals(right, left);
         }
     }
 
@@ -676,13 +684,10 @@ class JavaBeanTesterWorker<T, E> {
      */
     void equalsTests(final T instance, final T expected) {
 
-        // Perform hashCode test dependent on data coming in
-        // Assert.assertEquals(expected.hashCode(), instance.hashCode());
-        if (expected.hashCode() == instance.hashCode()) {
-            Assertions.assertEquals(expected.hashCode(), instance.hashCode());
-        } else {
-            Assertions.assertNotEquals(expected.hashCode(), instance.hashCode());
+        if (this.strictEqualsVerifier) {
+            this.processEqualsVerifierSymmetricTest();
         }
+        assertEqualityContract(instance, expected);
 
         final PropertyDescriptor[] props = this.getProps(instance.getClass());
         for (final PropertyDescriptor prop : props) {
@@ -717,12 +722,7 @@ class JavaBeanTesterWorker<T, E> {
                         // Call the set method, then check the same value comes back out of the get method
                         setter.invoke(instance, value);
 
-                        // Check equals depending on data
-                        if (instance.equals(expected)) {
-                            Assertions.assertEquals(expected, instance);
-                        } else {
-                            Assertions.assertNotEquals(expected, instance);
-                        }
+                        assertEqualityContract(instance, expected);
 
                         // Build a value of the correct type to be passed to the set method using null test
                         value = this.propertyValue(prop, returnType, LoadType.NULL_DATA);
@@ -730,12 +730,7 @@ class JavaBeanTesterWorker<T, E> {
                         // Call the set method, then check the same value comes back out of the get method
                         setter.invoke(instance, value);
 
-                        // Check equals depending on data
-                        if (instance.equals(expected)) {
-                            Assertions.assertEquals(expected, instance);
-                        } else {
-                            Assertions.assertNotEquals(expected, instance);
-                        }
+                        assertEqualityContract(instance, expected);
 
                         // Reset to original value
                         setter.invoke(instance, original);

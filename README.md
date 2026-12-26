@@ -97,10 +97,27 @@ JavaBeanTester.builder(Test.class).testPrivateConstructor();
 ### Builder options
 
 * `checkEquals()` enables equals/hashCode/toString/canEqual verification.
+* `strictEqualsVerifier()` enables `checkEquals()` and fails the test if EqualsVerifier reports an assertion failure.
 * `checkSerializable()` fails fast when the class under test is not serializable and validates serializable round-tripping.
 * `loadData()` asks the tester to populate nested values when sample data is needed.
 * `skipStrictSerializable()` skips the equality comparison after a serialization round trip. Serialization and deserialization must still succeed.
 * `skip("propertyName")` excludes specific bean properties from getter/setter checks.
+
+### Equality and hash codes
+
+By default, `checkEquals()` logs EqualsVerifier assertion failures as warnings and continues with the library's
+own checks. To fail immediately with the original EqualsVerifier message, use:
+
+```java
+JavaBeanTester.builder(Person.class).strictEqualsVerifier().test();
+```
+
+Strict mode uses the same EqualsVerifier configuration as the default mode. It also applies to
+`testObjectMethods()` and runs EqualsVerifier before `testEquals(instance, expected)` checks the supplied objects.
+Calling `strictEqualsVerifier(false)` restores the default behavior without disabling previously enabled checks.
+
+Equal objects must have equal hash codes. Unequal objects may share a hash code, including a bean and its
+extension. The tester uses `equals()` to decide whether objects are equal.
 
 ### Getter and setter checks
 

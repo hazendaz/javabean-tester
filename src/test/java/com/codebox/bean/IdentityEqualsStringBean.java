@@ -64,9 +64,7 @@ public class IdentityEqualsStringBean {
 
     @Override
     public int hashCode() {
-        // Return a non-zero prime when null so the ByteBuddy extension (which multiplies by 31) gets a
-        // different hashCode than the base class, ensuring assertNotEquals(ext, y) passes in the worker tests.
-        return this.value == null ? 31 : this.value.hashCode();
+        return this.value == null ? 0 : this.value.hashCode();
     }
 
 }

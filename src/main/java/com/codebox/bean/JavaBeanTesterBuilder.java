@@ -128,6 +128,31 @@ public class JavaBeanTesterBuilder<T, E> {
     }
 
     /**
+     * Enables object-method checks and propagates EqualsVerifier assertion failures.
+     *
+     * @return this builder
+     */
+    public JavaBeanTesterBuilder<T, E> strictEqualsVerifier() {
+        return this.strictEqualsVerifier(true);
+    }
+
+    /**
+     * Controls whether EqualsVerifier failures fail the test. Enabling strict mode also enables {@link #checkEquals()}.
+     * Disabling it restores warning-only behavior without disabling object-method checks.
+     *
+     * @param value
+     *            whether to propagate EqualsVerifier failures
+     * @return this builder
+     */
+    public JavaBeanTesterBuilder<T, E> strictEqualsVerifier(final boolean value) {
+        this.worker.setStrictEqualsVerifier(value);
+        if (value) {
+            this.checkEquals();
+        }
+        return this;
+    }
+
+    /**
      * Requires the type under test to be serializable and validates a serialization round-trip.
      *
      * @return this builder
