@@ -714,16 +714,20 @@ class JavaBeanTesterWorker<T, E> {
      */
     private PropertyDescriptor[] getProps(final Class<?> clazz) {
         try {
-            final List<PropertyDescriptor> usedProps = new ArrayList<>(
-                    Introspector.getBeanInfo(clazz).getPropertyDescriptors().length);
-            final List<PropertyDescriptor> props = Arrays
-                    .asList(Introspector.getBeanInfo(clazz).getPropertyDescriptors());
+            final PropertyDescriptor[] props = Introspector.getBeanInfo(clazz).getPropertyDescriptors();
+            if (this.skipThese.isEmpty()) {
+                return props;
+            }
+            final Set<String> missing = new HashSet<>(this.skipThese);
+            final List<PropertyDescriptor> usedProps = new ArrayList<>(props.length);
             for (final PropertyDescriptor prop : props) {
-                // Check the list of properties that we don't want to test
-                if (this.skipThese.contains(prop.getName())) {
-                    continue;
+                if (!missing.remove(prop.getName())) {
+                    usedProps.add(prop);
                 }
-                usedProps.add(prop);
+            }
+            if (!missing.isEmpty()) {
+                Assertions.fail(String.format("Cannot skip properties that do not exist on '%s': %s", clazz.getName(),
+                        missing));
             }
             return usedProps.toArray(new PropertyDescriptor[0]);
         } catch (final IntrospectionException e) {

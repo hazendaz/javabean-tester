@@ -183,7 +183,8 @@ public class JavaBeanTesterBuilder<T, E> {
     }
 
     /**
-     * Skips the supplied bean properties during getter/setter validation.
+     * Skips the supplied bean properties during getter/setter validation. Validation fails if any supplied name does
+     * not match a JavaBeans property.
      *
      * @param propertyNames
      *            the bean property names to exclude

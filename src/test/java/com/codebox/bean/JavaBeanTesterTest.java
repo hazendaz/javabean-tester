@@ -191,6 +191,19 @@ class JavaBeanTesterTest {
     }
 
     /**
+     * Test skip unknown bean properties.
+     */
+    @Test
+    void testSkipUnknownBeanProperties() {
+        final AssertionFailedError error = Assertions.assertThrows(AssertionFailedError.class,
+                () -> JavaBeanTester.builder(SampleBean.class).skip("string", "typo", "removed").test());
+        Assertions.assertTrue(error.getMessage().contains(SampleBean.class.getName()));
+        Assertions.assertTrue(error.getMessage().contains("typo"));
+        Assertions.assertTrue(error.getMessage().contains("removed"));
+        Assertions.assertFalse(error.getMessage().contains("string"));
+    }
+
+    /**
      * Test skip bean properties.
      */
     @Test
