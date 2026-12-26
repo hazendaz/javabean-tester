@@ -15,7 +15,6 @@ import com.codebox.instance.ConstructorInstance;
 
 import java.lang.reflect.Array;
 import java.lang.reflect.Constructor;
-import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -26,7 +25,7 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -57,6 +56,14 @@ public class ValueBuilder {
     @Getter(AccessLevel.NONE)
     private final Map<Class<?>, Supplier<?>> typeSuppliers;
 
+    /** Types already being populated on this branch. */
+    @Getter(AccessLevel.NONE)
+    private final Set<Class<?>> ancestors;
+
+    /** Generated children that inherit Object.equals, shared for one equality comparison. */
+    @Getter(AccessLevel.NONE)
+    private final Map<Class<?>, Object> identityValues;
+
     /** The load data. */
     private LoadData loadData;
 
@@ -64,7 +71,7 @@ public class ValueBuilder {
      * Instantiates a new value builder.
      */
     public ValueBuilder() {
-        this(new HashMap<>());
+        this(new HashMap<>(), Collections.emptySet(), null);
     }
 
     /**
@@ -72,9 +79,31 @@ public class ValueBuilder {
      *
      * @param typeSuppliers
      *            the type suppliers
+     * @param ancestors
+     *            types already on the current path
+     * @param identityValues
+     *            shared samples for equality checks, or null for independent generation
      */
-    ValueBuilder(final Map<Class<?>, Supplier<?>> typeSuppliers) {
+    ValueBuilder(final Map<Class<?>, Supplier<?>> typeSuppliers, final Set<Class<?>> ancestors,
+            final Map<Class<?>, Object> identityValues) {
         this.typeSuppliers = typeSuppliers;
+        this.ancestors = ancestors;
+        this.identityValues = identityValues;
+    }
+
+    /**
+     * Uses identity equality.
+     *
+     * @param type
+     *            the type
+     * @return true, if successful
+     */
+    private static boolean usesIdentityEquality(final Class<?> type) {
+        try {
+            return type.getMethod("equals", Object.class).getDeclaringClass() == Object.class;
+        } catch (final NoSuchMethodException e) {
+            return false;
+        }
     }
 
     /**
@@ -98,13 +127,21 @@ public class ValueBuilder {
         final Constructor<?>[] ctrs = clazz.getConstructors();
         for (final Constructor<?> ctr : ctrs) {
             if (ctr.getParameterTypes().length == 0 && clazz != String.class) {
-                if (this.loadData == LoadData.ON && !containsSelf(clazz)) {
-                    // Load Underlying Data to deeply test when it doesn't contain self
+                if (this.loadData == LoadData.ON && !this.ancestors.contains(clazz)) {
+                    if (this.identityValues != null && this.identityValues.containsKey(clazz)) {
+                        return this.identityValues.get(clazz);
+                    }
                     final JavaBeanTesterWorker<T, Object> beanTesterWorker = new JavaBeanTesterWorker<>(clazz);
+                    beanTesterWorker.setIdentityValues(this.identityValues);
+                    beanTesterWorker.getAncestors().addAll(this.ancestors);
                     beanTesterWorker.getTypeSuppliers().putAll(this.typeSuppliers);
                     beanTesterWorker.setLoadData(this.loadData);
-                    beanTesterWorker.getterSetterTests(new ClassInstance<T>(this).newInstance(clazz));
-                    return null;
+                    final T nested = new ClassInstance<T>(this).newInstance(clazz);
+                    beanTesterWorker.getterSetterTests(nested);
+                    if (this.identityValues != null && usesIdentityEquality(clazz)) {
+                        this.identityValues.put(clazz, nested);
+                    }
+                    return nested;
                 }
                 // The class has a no-arg constructor, so just call it (e.g. String, Date, etc.)
                 return ConstructorInstance.newInstance(ctr);
@@ -205,7 +242,7 @@ public class ValueBuilder {
      *
      * @return Object the Object to use for test.
      */
-    private static <T> Object setAlternateValues(final Class<T> clazz) {
+    static <T> Object setAlternateValues(final Class<T> clazz) {
         return ValueBuilder.setValues(clazz, "ALT_VALUE", 1, Boolean.FALSE, Integer.valueOf(2), Long.valueOf(2),
                 Double.valueOf(2.0), Float.valueOf(2.0F), Character.valueOf('N'), Byte.valueOf((byte) 2),
                 Short.valueOf((short) 2));
@@ -456,25 +493,6 @@ public class ValueBuilder {
             return Short.valueOf((short) -1);
         }
         return shortValue;
-    }
-
-    /**
-     * Contains self.
-     *
-     * @param <T>
-     *            the generic type
-     * @param clazz
-     *            the clazz
-     * @return true, if successful
-     */
-    private <T> boolean containsSelf(final Class<T> clazz) {
-        final List<Field> fields = Arrays.asList(clazz.getDeclaredFields());
-        for (Field field : fields) {
-            if (field.getType().equals(clazz)) {
-                return true;
-            }
-        }
-        return false;
     }
 
 }

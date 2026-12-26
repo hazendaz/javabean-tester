@@ -98,6 +98,12 @@ class JavaBeanTesterWorker<T, E> {
     /** The skip these. */
     private Set<String> skipThese = new HashSet<>();
 
+    /** Shared only during one equality comparison. */
+    private Map<Class<?>, Object> identityValues;
+
+    /** Types on the current path, including the bean under test. */
+    private final Set<Class<?>> ancestors = new HashSet<>();
+
     /**
      * Instantiates a new java bean tester worker.
      *
@@ -106,6 +112,7 @@ class JavaBeanTesterWorker<T, E> {
      */
     JavaBeanTesterWorker(final Class<T> newClazz) {
         this.clazz = newClazz;
+        this.ancestors.add(newClazz);
     }
 
     /**
@@ -117,7 +124,7 @@ class JavaBeanTesterWorker<T, E> {
      *            the extension
      */
     JavaBeanTesterWorker(final Class<T> newClazz, final Class<E> newExtension) {
-        this.clazz = newClazz;
+        this(newClazz);
         this.extension = newExtension;
     }
 
@@ -148,7 +155,7 @@ class JavaBeanTesterWorker<T, E> {
      * @return the l
      */
     private <L> L newInstance(final Class<L> type) {
-        final ValueBuilder arguments = new ValueBuilder(this.typeSuppliers);
+        final ValueBuilder arguments = new ValueBuilder(this.typeSuppliers, this.ancestors, this.identityValues);
         arguments.setLoadData(LoadData.ON);
         return new ClassInstance<L>(arguments).newInstance(type);
     }
@@ -214,6 +221,8 @@ class JavaBeanTesterWorker<T, E> {
                     // we can test this property
                     try {
                         // Build a value of the correct type to be passed to the set method
+                        final boolean custom = this.propertySuppliers.containsKey(prop.getName())
+                                || this.typeSuppliers.containsKey(returnType);
                         final Object value = this.propertyValue(prop, returnType, LoadType.STANDARD_DATA);
 
                         // Build an instance of the bean that we are testing (each property test gets a new instance)
@@ -248,6 +257,17 @@ class JavaBeanTesterWorker<T, E> {
                         Assertions.assertEquals(expectedValue, actualValue,
                                 String.format("Failed while testing property '%s' of class '%s'", prop.getName(),
                                         this.clazz.getName()));
+
+                        // Exercise a second write only on the probe, leaving the supplied instance populated as before.
+                        if (!returnType.isArray() && !custom) {
+                            final Object alternate = ValueBuilder.setAlternateValues(returnType);
+                            if (alternate != null) {
+                                setter.invoke(bean, alternate);
+                                Assertions.assertEquals(alternate, getter.invoke(bean),
+                                        () -> "Failed alternate value for property '" + prop.getName() + "' of class '"
+                                                + this.clazz.getName() + "'");
+                            }
+                        }
 
                     } catch (final IllegalAccessException | IllegalArgumentException | InvocationTargetException
                             | SecurityException e) {
@@ -424,7 +444,7 @@ class JavaBeanTesterWorker<T, E> {
      * @return the object
      */
     private <R> Object buildValue(final Class<R> returnType, final LoadType loadType) {
-        final ValueBuilder valueBuilder = new ValueBuilder(this.typeSuppliers);
+        final ValueBuilder valueBuilder = new ValueBuilder(this.typeSuppliers, this.ancestors, this.identityValues);
         valueBuilder.setLoadData(this.loadData);
         return valueBuilder.buildValue(returnType, loadType);
     }
@@ -436,6 +456,18 @@ class JavaBeanTesterWorker<T, E> {
         // Run Equals Verifier
         this.processEqualsVerifierSymmetricTest();
 
+        this.identityValues = new HashMap<>();
+        try {
+            this.compareInstances();
+        } finally {
+            this.identityValues = null;
+        }
+    }
+
+    /**
+     * Compare instances.
+     */
+    private void compareInstances() {
         // Create two new instances of the class under test and test equals, hashcode, and toString on them
         final T x = this.newInstance(this.clazz);
         final T y = this.newInstance(this.clazz);

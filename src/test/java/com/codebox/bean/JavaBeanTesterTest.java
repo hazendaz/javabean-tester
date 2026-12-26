@@ -895,8 +895,8 @@ class JavaBeanTesterTest {
          *            the value
          */
         public void setValue(final String value) {
-            setCalls++;
-            if (setCalls >= 5) {
+            // Count only the first write to each bean. Alternate samples reuse the probe.
+            if (this.value == null && ++setCalls >= 5) {
                 throw new IllegalStateException("copy-failure");
             }
             this.value = value;

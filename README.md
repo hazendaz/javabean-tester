@@ -102,6 +102,26 @@ JavaBeanTester.builder(Test.class).testPrivateConstructor();
 * `skipStrictSerializable()` skips the equality comparison after a serialization round trip. Serialization and deserialization must still succeed.
 * `skip("propertyName")` excludes specific bean properties from getter/setter checks.
 
+### Getter and setter checks
+
+For strings, primitives and their boxed types, the tester writes two different values to the same test bean
+and checks the getter after each write. For example, it checks both `true` and `false` so a getter that always
+returns `true` fails. A custom supplier replaces these built-in samples. The instance passed to `testInstance`
+keeps the standard or supplied value.
+
+With `loadData()`, the tester assigns populated nested beans to their parent when the child type has a public
+no-argument constructor. If a type repeats on the current path, the tester creates that child without populating
+it further. Other branches are populated independently.
+
+```java
+Person person = new Person();
+JavaBeanTester.builder(Person.class).loadData().testInstance(person);
+// If Person has an Address bean with a String city property, person.getAddress().getCity() is "TEST_VALUE".
+```
+
+During equality checks, generated children that inherit `Object.equals` share one instance per type within the
+comparison so that identical inputs compare equal.
+
 ### Custom test data
 
 Use `valueForType` to supply values for an exact declared type and `valueForProperty` to override a named

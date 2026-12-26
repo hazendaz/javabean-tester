@@ -90,8 +90,156 @@ class CustomValuesTest {
      */
     @Test
     void appliesTypeButNotOuterPropertySupplierToNestedBeans() {
+        final Outer outer = new Outer();
         JavaBeanTester.builder(Outer.class).loadData().valueForProperty("name", () -> "outer")
-                .valueForType(String.class, () -> "valid").test();
+                .valueForType(String.class, () -> "valid").testInstance(outer);
+        Assertions.assertEquals("outer", outer.getName());
+        Assertions.assertEquals("valid", outer.getNested().getName());
+    }
+
+    /**
+     * Detects getter that always returns true.
+     */
+    @Test
+    void detectsGetterThatAlwaysReturnsTrue() {
+        final AssertionError error = Assertions.assertThrows(AssertionError.class,
+                () -> JavaBeanTester.builder(BrokenFlag.class).test());
+        Assertions.assertTrue(error.getMessage().contains("active"));
+    }
+
+    /**
+     * Detects setter that ignores subsequent writes.
+     */
+    @Test
+    void detectsSetterThatIgnoresSubsequentWrites() {
+        final AssertionError error = Assertions.assertThrows(AssertionError.class,
+                () -> JavaBeanTester.builder(WriteOnce.class).test());
+        Assertions.assertTrue(error.getMessage().contains("count"));
+    }
+
+    /**
+     * Limits cycles without skipping sibling branches.
+     */
+    @Test
+    void limitsCyclesWithoutSkippingSiblingBranches() {
+        final Branch root = new Branch();
+        JavaBeanTester.builder(Branch.class).loadData().testInstance(root);
+        Assertions.assertNotSame(root.getLeft(), root.getRight());
+        Assertions.assertEquals("TEST_VALUE", root.getLeft().getLabel());
+        Assertions.assertEquals("TEST_VALUE", root.getRight().getLabel());
+        Assertions.assertNull(root.getLeft().getParent().getLeft());
+        Assertions.assertNull(root.getLeft().getNext().getNext());
+    }
+
+    /**
+     * Leaves nested beans unpopulated by default.
+     */
+    @Test
+    void leavesNestedBeansUnpopulatedByDefault() {
+        final Branch root = new Branch();
+        JavaBeanTester.builder(Branch.class).testInstance(root);
+        Assertions.assertNull(root.getLeft().getLabel());
+    }
+
+    /**
+     * The Class BrokenFlag.
+     */
+    public static final class BrokenFlag {
+        /**
+         * Instantiates a new broken flag.
+         */
+        public BrokenFlag() {
+        }
+
+        /**
+         * Checks if is active.
+         *
+         * @return true, if successful
+         */
+        public boolean isActive() {
+            return true;
+        }
+
+        /**
+         * Sets the active.
+         *
+         * @param active
+         *            the active
+         */
+        public void setActive(final boolean active) {
+            // Deliberately ignored.
+        }
+    }
+
+    /**
+     * The Class WriteOnce.
+     */
+    public static final class WriteOnce {
+        /** The count. */
+        private Integer count;
+
+        /**
+         * Instantiates a new write once.
+         */
+        public WriteOnce() {
+        }
+
+        /**
+         * Gets the count.
+         *
+         * @return the count
+         */
+        public Integer getCount() {
+            return this.count;
+        }
+
+        /**
+         * Sets the count.
+         *
+         * @param count
+         *            the count
+         */
+        public void setCount(final Integer count) {
+            if (this.count == null) {
+                this.count = count;
+            }
+        }
+    }
+
+    /**
+     * The Class Branch.
+     */
+    @Data
+    public static final class Branch {
+        /** The left. */
+        private Leaf left;
+        /** The right. */
+        private Leaf right;
+
+        /**
+         * Instantiates a new branch.
+         */
+        public Branch() {
+        }
+    }
+
+    /**
+     * The Class Leaf.
+     */
+    @Data
+    public static final class Leaf {
+        /** The label. */
+        private String label;
+        /** The parent. */
+        private Branch parent;
+        /** The next. */
+        private Leaf next;
+
+        /**
+         * Instantiates a new leaf.
+         */
+        public Leaf() {
+        }
     }
 
     /**
