@@ -17,6 +17,8 @@ import com.codebox.enums.SkipStrictSerialize;
 import com.codebox.instance.ConstructorInstance;
 
 import java.util.Arrays;
+import java.util.Objects;
+import java.util.function.Supplier;
 
 /**
  * Fluent configuration object returned by {@link JavaBeanTester#builder(Class)}.
@@ -166,6 +168,36 @@ public class JavaBeanTesterBuilder<T, E> {
      */
     public JavaBeanTesterBuilder<T, E> loadData(final boolean value) {
         this.worker.setLoadData(value ? LoadData.ON : LoadData.OFF);
+        return this;
+    }
+
+    /**
+     * Supplies values for an exact declared type, including constructor arguments and nested bean properties.
+     *
+     * @param <V>
+     *            the value type
+     * @param type
+     *            the declared type, such as {@code int.class}
+     * @param supplier
+     *            the source of test values
+     * @return this builder
+     */
+    public <V> JavaBeanTesterBuilder<T, E> valueForType(final Class<V> type, final Supplier<? extends V> supplier) {
+        this.worker.getTypeSuppliers().put(Objects.requireNonNull(type), Objects.requireNonNull(supplier));
+        return this;
+    }
+
+    /**
+     * Supplies values for a named property of the bean under test, taking precedence over type suppliers.
+     *
+     * @param name
+     *            the JavaBeans property name
+     * @param supplier
+     *            the source of test values
+     * @return this builder
+     */
+    public JavaBeanTesterBuilder<T, E> valueForProperty(final String name, final Supplier<?> supplier) {
+        this.worker.getPropertySuppliers().put(Objects.requireNonNull(name), Objects.requireNonNull(supplier));
         return this;
     }
 

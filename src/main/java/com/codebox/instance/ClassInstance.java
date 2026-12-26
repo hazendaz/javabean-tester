@@ -28,10 +28,25 @@ import org.junit.jupiter.api.Assertions;
  */
 public class ClassInstance<T> {
 
+    /** The value builder. */
+    private final ValueBuilder valueBuilder;
+
     /**
      * Instantiates a new class instance.
      */
     public ClassInstance() {
+        this(new ValueBuilder());
+        this.valueBuilder.setLoadData(LoadData.ON);
+    }
+
+    /**
+     * Creates instances using the supplied generator for constructor arguments.
+     *
+     * @param valueBuilder
+     *            the constructor argument generator
+     */
+    public ClassInstance(final ValueBuilder valueBuilder) {
+        this.valueBuilder = valueBuilder;
     }
 
     /**
@@ -153,9 +168,7 @@ public class ClassInstance<T> {
      * @return the object
      */
     public <R> Object buildValue(final Class<R> returnType, final LoadType loadType) {
-        final ValueBuilder valueBuilder = new ValueBuilder();
-        valueBuilder.setLoadData(LoadData.ON);
-        return valueBuilder.buildValue(returnType, loadType);
+        return this.valueBuilder.buildValue(returnType, loadType);
     }
 
 }

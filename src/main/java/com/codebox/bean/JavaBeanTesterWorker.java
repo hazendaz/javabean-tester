@@ -35,9 +35,12 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 
 import lombok.Data;
 
@@ -61,6 +64,12 @@ class JavaBeanTesterWorker<T, E> {
 
     /** The Constant logger. */
     private static final Logger logger = LoggerFactory.getLogger(JavaBeanTesterWorker.class);
+
+    /** The type suppliers. */
+    private final Map<Class<?>, Supplier<?>> typeSuppliers = new HashMap<>();
+
+    /** The property suppliers. */
+    private final Map<String, Supplier<?>> propertySuppliers = new HashMap<>();
 
     /** The check clear. */
     private CheckClear checkClear;
@@ -113,32 +122,35 @@ class JavaBeanTesterWorker<T, E> {
     }
 
     /**
-     * Tests the load methods of the specified class.
+     * Load extension.
      *
-     * @param <L>
-     *            the type parameter associated with the class under test.
-     * @param clazz
-     *            the class under test.
      * @param instance
-     *            the instance of class under test.
-     * @param loadData
-     *            load recursively all underlying data objects.
-     * @param skipThese
-     *            the names of any properties that should not be tested.
-     *
-     * @return the java bean tester worker
+     *            the instance
      */
-    public static <L> JavaBeanTesterWorker<L, Object> load(final Class<L> clazz, final L instance,
-            final LoadData loadData, final String... skipThese) {
-        final JavaBeanTesterWorker<L, Object> worker = new JavaBeanTesterWorker<>(clazz);
-
-        worker.setLoadData(loadData);
-        if (skipThese != null) {
-            worker.setSkipThese(new HashSet<>(Arrays.asList(skipThese)));
+    private void loadExtension(final E instance) {
+        final JavaBeanTesterWorker<E, Object> worker = new JavaBeanTesterWorker<>(this.extension);
+        worker.setLoadData(this.loadData);
+        worker.typeSuppliers.putAll(this.typeSuppliers);
+        if (this.clazz.isAssignableFrom(this.extension)) {
+            worker.propertySuppliers.putAll(this.propertySuppliers);
+            worker.skipThese.addAll(this.skipThese);
         }
         worker.getterSetterTests(instance);
+    }
 
-        return worker;
+    /**
+     * New instance.
+     *
+     * @param <L>
+     *            the l
+     * @param type
+     *            the type
+     * @return the l
+     */
+    private <L> L newInstance(final Class<L> type) {
+        final ValueBuilder arguments = new ValueBuilder(this.typeSuppliers);
+        arguments.setLoadData(LoadData.ON);
+        return new ClassInstance<L>(arguments).newInstance(type);
     }
 
     /**
@@ -148,7 +160,7 @@ class JavaBeanTesterWorker<T, E> {
     public void test() {
 
         // Test Getter/Setter
-        this.getterSetterTests(new ClassInstance<T>().newInstance(this.clazz));
+        this.getterSetterTests(this.newInstance(this.clazz));
 
         // Test Clear
         if (this.checkClear != CheckClear.OFF) {
@@ -202,10 +214,10 @@ class JavaBeanTesterWorker<T, E> {
                     // we can test this property
                     try {
                         // Build a value of the correct type to be passed to the set method
-                        final Object value = this.buildValue(returnType, LoadType.STANDARD_DATA);
+                        final Object value = this.propertyValue(prop, returnType, LoadType.STANDARD_DATA);
 
                         // Build an instance of the bean that we are testing (each property test gets a new instance)
-                        final T bean = new ClassInstance<T>().newInstance(this.clazz);
+                        final T bean = this.newInstance(this.clazz);
 
                         // Call the set method, then check the same value comes back out of the get method
                         setter.invoke(bean, value);
@@ -255,8 +267,8 @@ class JavaBeanTesterWorker<T, E> {
         final Method[] methods = this.clazz.getDeclaredMethods();
         for (final Method method : methods) {
             if (method.getName().equals("clear")) {
-                final T newClass = new ClassInstance<T>().newInstance(this.clazz);
-                final T expectedClass = new ClassInstance<T>().newInstance(this.clazz);
+                final T newClass = this.newInstance(this.clazz);
+                final T expectedClass = this.newInstance(this.clazz);
                 try {
                     // Perform any Post Construction on object without parameters
                     List<Annotation> annotations = null;
@@ -322,7 +334,7 @@ class JavaBeanTesterWorker<T, E> {
      * Check Serializable test.
      */
     void checkSerializableTest() {
-        final T object = new ClassInstance<T>().newInstance(this.clazz);
+        final T object = this.newInstance(this.clazz);
         if (this.implementsSerializable(object)) {
             final T newObject = this.canSerialize(object);
             if (this.skipStrictSerializable != SkipStrictSerialize.ON) {
@@ -384,6 +396,22 @@ class JavaBeanTesterWorker<T, E> {
     }
 
     /**
+     * Property value.
+     *
+     * @param property
+     *            the property
+     * @param type
+     *            the type
+     * @param loadType
+     *            the load type
+     * @return the object
+     */
+    private Object propertyValue(final PropertyDescriptor property, final Class<?> type, final LoadType loadType) {
+        final Supplier<?> supplier = this.propertySuppliers.get(property.getName());
+        return supplier == null ? this.buildValue(type, loadType) : supplier.get();
+    }
+
+    /**
      * Builds the value.
      *
      * @param <R>
@@ -396,7 +424,7 @@ class JavaBeanTesterWorker<T, E> {
      * @return the object
      */
     private <R> Object buildValue(final Class<R> returnType, final LoadType loadType) {
-        final ValueBuilder valueBuilder = new ValueBuilder();
+        final ValueBuilder valueBuilder = new ValueBuilder(this.typeSuppliers);
         valueBuilder.setLoadData(this.loadData);
         return valueBuilder.buildValue(returnType, loadType);
     }
@@ -409,8 +437,8 @@ class JavaBeanTesterWorker<T, E> {
         this.processEqualsVerifierSymmetricTest();
 
         // Create two new instances of the class under test and test equals, hashcode, and toString on them
-        final T x = new ClassInstance<T>().newInstance(this.clazz);
-        final T y = new ClassInstance<T>().newInstance(this.clazz);
+        final T x = this.newInstance(this.clazz);
+        final T y = this.newInstance(this.clazz);
         this.processClassEqualsHashCodeToStringSymmetricTest(x, y);
 
         // If there is an extension, create an instance and test equals, hashcode, and toString on it against the empty
@@ -418,7 +446,7 @@ class JavaBeanTesterWorker<T, E> {
         if (this.extension != null) {
             final E ext;
             try {
-                ext = new ClassInstance<E>().newInstance(this.extension);
+                ext = this.newInstance(this.extension);
             } catch (final AssertionError | RuntimeException | LinkageError e) {
                 throw new AssertionError(this.extensionFailureMessage(), e);
             }
@@ -482,7 +510,7 @@ class JavaBeanTesterWorker<T, E> {
         // If so, load the classes and re-test
         if (this.classHasSetters(this.clazz)) {
             // Populate Side X
-            JavaBeanTesterWorker.load(this.clazz, x, this.loadData);
+            this.getterSetterTests(x);
 
             // ReTest Equals (flip)
             Assertions.assertNotEquals(y, x,
@@ -490,7 +518,7 @@ class JavaBeanTesterWorker<T, E> {
                             this.clazz.getName()));
 
             // Populate Side Y
-            JavaBeanTesterWorker.load(this.clazz, y, this.loadData);
+            this.getterSetterTests(y);
 
             // ReTest Equals and HashCode
             if (this.loadData == LoadData.ON) {
@@ -517,7 +545,7 @@ class JavaBeanTesterWorker<T, E> {
 
         // Create Immutable Instance
         try {
-            final T e = new ClassInstance<T>().newInstance(this.clazz);
+            final T e = this.newInstance(this.clazz);
             ByteBuddyBeanCopier.copy(x, e, (value, targetType) -> {
                 if (targetType == boolean.class) {
                     return value == null ? Boolean.FALSE : value;
@@ -560,7 +588,7 @@ class JavaBeanTesterWorker<T, E> {
         // If so, load the classes and re-test
         if (this.classHasSetters(this.clazz)) {
             // Populate Extension Side Ext
-            JavaBeanTesterWorker.load(this.extension, ext, this.loadData);
+            this.loadExtension(ext);
 
             // ReTest Extension Equals (flip)
             Assertions.assertNotEquals(y, ext,
@@ -568,7 +596,7 @@ class JavaBeanTesterWorker<T, E> {
                             this.extension.getName(), this.clazz.getName()));
 
             // Populate Side Y
-            JavaBeanTesterWorker.load(this.clazz, y, this.loadData);
+            this.getterSetterTests(y);
 
             // ReTest Extension Equals, HashCode, and ToString
             Assertions.assertNotEquals(ext, y,
@@ -592,7 +620,7 @@ class JavaBeanTesterWorker<T, E> {
 
         // Create Extension Immutable Instance
         try {
-            final E e = new ClassInstance<E>().newInstance(this.extension);
+            final E e = this.newInstance(this.extension);
             ByteBuddyBeanCopier.copy(ext, e, (value, targetType) -> {
                 if (targetType == boolean.class) {
                     return value == null ? Boolean.FALSE : value;
@@ -624,9 +652,6 @@ class JavaBeanTesterWorker<T, E> {
             Assertions.assertNotEquals(expected.hashCode(), instance.hashCode());
         }
 
-        final ValueBuilder valueBuilder = new ValueBuilder();
-        valueBuilder.setLoadData(this.loadData);
-
         final PropertyDescriptor[] props = this.getProps(instance.getClass());
         for (final PropertyDescriptor prop : props) {
             Method getter = prop.getReadMethod();
@@ -655,7 +680,7 @@ class JavaBeanTesterWorker<T, E> {
                         final Object original = getter.invoke(instance);
 
                         // Build a value of the correct type to be passed to the set method using alternate test
-                        Object value = valueBuilder.buildValue(returnType, LoadType.ALTERNATE_DATA);
+                        Object value = this.propertyValue(prop, returnType, LoadType.ALTERNATE_DATA);
 
                         // Call the set method, then check the same value comes back out of the get method
                         setter.invoke(instance, value);
@@ -668,7 +693,7 @@ class JavaBeanTesterWorker<T, E> {
                         }
 
                         // Build a value of the correct type to be passed to the set method using null test
-                        value = valueBuilder.buildValue(returnType, LoadType.NULL_DATA);
+                        value = this.propertyValue(prop, returnType, LoadType.NULL_DATA);
 
                         // Call the set method, then check the same value comes back out of the get method
                         setter.invoke(instance, value);
@@ -718,6 +743,17 @@ class JavaBeanTesterWorker<T, E> {
     private PropertyDescriptor[] getProps(final Class<?> clazz) {
         try {
             final PropertyDescriptor[] props = Introspector.getBeanInfo(clazz).getPropertyDescriptors();
+            if (!this.propertySuppliers.isEmpty()) {
+                final Set<String> unknown = new HashSet<>(this.propertySuppliers.keySet());
+                for (final PropertyDescriptor prop : props) {
+                    if (prop.getWriteMethod() != null) {
+                        unknown.remove(prop.getName());
+                    }
+                }
+                if (!unknown.isEmpty()) {
+                    Assertions.fail("Unknown or read-only properties on " + clazz.getName() + ": " + unknown);
+                }
+            }
             if (this.skipThese.isEmpty()) {
                 return props;
             }

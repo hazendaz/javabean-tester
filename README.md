@@ -101,3 +101,27 @@ JavaBeanTester.builder(Test.class).testPrivateConstructor();
 * `loadData()` asks the tester to populate nested values when sample data is needed.
 * `skipStrictSerializable()` skips the equality comparison after a serialization round trip. Serialization and deserialization must still succeed.
 * `skip("propertyName")` excludes specific bean properties from getter/setter checks.
+
+### Custom test data
+
+Use `valueForType` to supply values for an exact declared type and `valueForProperty` to override a named
+property on the bean under test. Both accept a Java `Supplier`, so you can pass a lambda or a method reference
+to an existing data generator.
+
+```java
+JavaBeanTester.builder(Person.class)
+    .valueForType(String.class, () -> "Sample")
+    .valueForProperty("email", () -> "person@example.com")
+    .valueForProperty("age", () -> 42)
+    .test();
+```
+
+Here, `email` gets the supplied address, other strings get `"Sample"`, and `age` gets `42`. A property supplier
+takes precedence over a type supplier regardless of registration order. All other values use the built-in defaults.
+
+* Type suppliers also apply to constructor arguments and nested properties tested with `loadData()`.
+  Register `int.class` and `Integer.class` separately if you need both.
+* Property names follow JavaBeans conventions. Unknown or read-only names fail validation. Skipped properties
+  never call their suppliers.
+* Suppliers are local to the builder and can run multiple times. For equality checks, return consistent values
+  for equivalent beans. A custom supplier also replaces the alternate and null samples used by `testEquals`.

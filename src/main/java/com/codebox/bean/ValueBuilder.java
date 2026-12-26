@@ -35,8 +35,11 @@ import java.util.TreeSet;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
+import java.util.function.Supplier;
 
+import lombok.AccessLevel;
 import lombok.Data;
+import lombok.Getter;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -50,6 +53,10 @@ public class ValueBuilder {
     /** The Constant Logger. */
     private static final Logger logger = LoggerFactory.getLogger(ValueBuilder.class);
 
+    /** The type suppliers. */
+    @Getter(AccessLevel.NONE)
+    private final Map<Class<?>, Supplier<?>> typeSuppliers;
+
     /** The load data. */
     private LoadData loadData;
 
@@ -57,6 +64,17 @@ public class ValueBuilder {
      * Instantiates a new value builder.
      */
     public ValueBuilder() {
+        this(new HashMap<>());
+    }
+
+    /**
+     * Instantiates a new value builder.
+     *
+     * @param typeSuppliers
+     *            the type suppliers
+     */
+    ValueBuilder(final Map<Class<?>, Supplier<?>> typeSuppliers) {
+        this.typeSuppliers = typeSuppliers;
     }
 
     /**
@@ -72,6 +90,10 @@ public class ValueBuilder {
      * @return the object
      */
     public <T> Object buildValue(final Class<T> clazz, final LoadType loadType) {
+        final Supplier<?> supplier = this.typeSuppliers.get(clazz);
+        if (supplier != null) {
+            return supplier.get();
+        }
         // Next check for a no-arg constructor
         final Constructor<?>[] ctrs = clazz.getConstructors();
         for (final Constructor<?> ctr : ctrs) {
@@ -79,8 +101,9 @@ public class ValueBuilder {
                 if (this.loadData == LoadData.ON && !containsSelf(clazz)) {
                     // Load Underlying Data to deeply test when it doesn't contain self
                     final JavaBeanTesterWorker<T, Object> beanTesterWorker = new JavaBeanTesterWorker<>(clazz);
+                    beanTesterWorker.getTypeSuppliers().putAll(this.typeSuppliers);
                     beanTesterWorker.setLoadData(this.loadData);
-                    beanTesterWorker.getterSetterTests(new ClassInstance<T>().newInstance(clazz));
+                    beanTesterWorker.getterSetterTests(new ClassInstance<T>(this).newInstance(clazz));
                     return null;
                 }
                 // The class has a no-arg constructor, so just call it (e.g. String, Date, etc.)
