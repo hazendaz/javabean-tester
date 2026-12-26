@@ -416,18 +416,28 @@ class JavaBeanTesterWorker<T, E> {
         final T y = new ClassInstance<T>().newInstance(this.clazz);
         this.processClassEqualsHashCodeToStringSymmetricTest(x, y);
 
-        // TODO 1/12/2019 JWL Internalize extension will require canEquals, equals, hashcode, and toString overrides.
-        /*
-         * try { this.extension = (Class<E>) new ExtensionBuilder<T>().generate(this.clazz); } catch (NotFoundException
-         * e) { Assert.fail(e.getMessage()); } catch (CannotCompileException e) { Assert.fail(e.getMessage()); }
-         */
-
         // If there is an extension, create an instance and test equals, hashcode, and toString on it against the empty
         // class instance
         if (this.extension != null) {
-            final E ext = new ClassInstance<E>().newInstance(this.extension);
+            final E ext;
+            try {
+                ext = new ClassInstance<E>().newInstance(this.extension);
+            } catch (final AssertionError | RuntimeException | LinkageError e) {
+                throw new AssertionError(this.extensionFailureMessage(), e);
+            }
+            Assertions.assertNotNull(ext, this::extensionFailureMessage);
             this.processExtensionEqualsHashCodeToStringSymmetricTest(y, ext);
         }
+    }
+
+    /**
+     * Extension failure message.
+     *
+     * @return the string
+     */
+    private String extensionFailureMessage() {
+        return "Could not instantiate extension " + this.extension.getName() + ". "
+                + JavaBeanTester.extensionHint(this.clazz);
     }
 
     /**
@@ -532,10 +542,6 @@ class JavaBeanTesterWorker<T, E> {
      *            the ext
      */
     private void processExtensionEqualsHashCodeToStringSymmetricTest(final T y, final E ext) {
-        // Verify that the objects were created successfully before testing equals, hashcode, and toString
-        Assertions.assertNotNull(ext,
-                String.format("Create new instance of extension %s resulted in null", this.extension.getName()));
-
         // Test Extension Equals, HashCode, and ToString on Empty Objects
         Assertions.assertNotEquals(ext, y,
                 String.format(".equals() should not be equal for extension of type %s and empty object of type %s",

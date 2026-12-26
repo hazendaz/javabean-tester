@@ -446,6 +446,29 @@ class JavaBeanTesterTest {
     }
 
     /**
+     * Test unconstructable extension explains bypass.
+     */
+    @Test
+    void testUnconstructableExtensionExplainsBypass() {
+        final AssertionFailedError error = Assertions.assertThrows(AssertionFailedError.class,
+                () -> JavaBeanTester.builder(SampleBean.class, Runnable.class).testObjectMethods());
+        Assertions.assertTrue(error.getMessage().contains("java.lang.Runnable"));
+        Assertions.assertTrue(error.getMessage().contains("JavaBeanTester.builder(SampleBean.class, null)"));
+    }
+
+    /**
+     * Test extension generation failure explains bypass.
+     */
+    @Test
+    void testExtensionGenerationFailureExplainsBypass() {
+        final IllegalStateException error = Assertions.assertThrows(IllegalStateException.class,
+                () -> JavaBeanTester.builder(Date.class));
+        Assertions.assertNotNull(error.getCause());
+        Assertions.assertTrue(error.getMessage().contains("java.util.Date"));
+        Assertions.assertTrue(error.getMessage().contains("JavaBeanTester.builder(Date.class, null)"));
+    }
+
+    /**
      * Test that Date.class exercises the date-normalization guard (L231+).
      */
     @Test
