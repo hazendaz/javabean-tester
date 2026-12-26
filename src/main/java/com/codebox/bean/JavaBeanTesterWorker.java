@@ -254,8 +254,8 @@ class JavaBeanTesterWorker<T, E> {
                 }
                 setter.invoke(instance, value);
 
-                Assertions.assertEquals(value, getter.invoke(bean), String.format(
-                        "Failed while testing property '%s' of class '%s'", prop.getName(), this.clazz.getName()));
+                Assertions.assertEquals(value, getter.invoke(bean), "Failed while testing property '%s' of class '%s'"
+                        .formatted(prop.getName(), this.clazz.getName()));
 
                 // Exercise a second write only on the probe, leaving the supplied instance populated as before.
                 if (!returnType.isArray() && !custom) {
@@ -270,9 +270,9 @@ class JavaBeanTesterWorker<T, E> {
 
             } catch (final IllegalAccessException | IllegalArgumentException | InvocationTargetException
                     | SecurityException e) {
-                Assertions.fail(String.format(
-                        "An exception was thrown while testing class '%s' with the property (getter/setter) '%s': '%s'",
-                        this.clazz.getName(), prop.getName(), e.toString()));
+                Assertions.fail(
+                        "An exception was thrown while testing class '%s' with the property (getter/setter) '%s': '%s'"
+                                .formatted(this.clazz.getName(), prop.getName(), e.toString()));
             }
         }
         return changed;
@@ -306,11 +306,11 @@ class JavaBeanTesterWorker<T, E> {
                     // Invoke clear only on newClass
                     newClass.getClass().getMethod("clear").invoke(newClass);
                     Assertions.assertEquals(expectedClass, newClass,
-                            String.format("Clear method does not match new object '%s'", this.clazz));
+                            "Clear method does not match new object '%s'".formatted(this.clazz));
                 } catch (IllegalAccessException | IllegalArgumentException | InvocationTargetException
                         | NoSuchMethodException | SecurityException e) {
-                    Assertions.fail(String.format("An exception was thrown while testing the Clear method '%s' : '%s'",
-                            this.clazz.getName(), e.toString()));
+                    Assertions.fail("An exception was thrown while testing the Clear method '%s' : '%s'"
+                            .formatted(this.clazz.getName(), e.toString()));
                 }
             }
         }
@@ -339,9 +339,8 @@ class JavaBeanTesterWorker<T, E> {
             try {
                 constructor.newInstance(values);
             } catch (final InstantiationException | IllegalAccessException | InvocationTargetException e) {
-                Assertions.fail(
-                        String.format("An exception was thrown while testing the constructor(s) '%s' with '%s': '%s'",
-                                constructor.getName(), Arrays.toString(values), e.toString()));
+                Assertions.fail("An exception was thrown while testing the constructor(s) '%s' with '%s': '%s'"
+                        .formatted(constructor.getName(), Arrays.toString(values), e.toString()));
             }
 
             // TODO 1/12/2019 JWL Add checking of new object properties
@@ -363,7 +362,7 @@ class JavaBeanTesterWorker<T, E> {
 
         // Only throw error when specifically checking on serialization
         if (this.checkSerializable == CheckSerialize.ON) {
-            Assertions.fail(String.format("Class is not serializable '%s'", object.getClass().getName()));
+            Assertions.fail("Class is not serializable '%s'".formatted(object.getClass().getName()));
         }
     }
 
@@ -397,8 +396,8 @@ class JavaBeanTesterWorker<T, E> {
             oos.writeObject(object);
             byteArray = baos.toByteArray();
         } catch (final IOException e) {
-            Assertions.fail(String.format("An exception was thrown while serializing the class '%s': '%s',",
-                    object.getClass().getName(), e.toString()));
+            Assertions.fail("An exception was thrown while serializing the class '%s': '%s',"
+                    .formatted(object.getClass().getName(), e.toString()));
             return null;
         }
 
@@ -407,8 +406,8 @@ class JavaBeanTesterWorker<T, E> {
                 ObjectInputStream ois = new ObjectInputStream(bais)) {
             return (T) ois.readObject();
         } catch (final ClassNotFoundException | IOException e) {
-            Assertions.fail(String.format("An exception was thrown while deserializing the class '%s': '%s',",
-                    object.getClass().getName(), e.toString()));
+            Assertions.fail("An exception was thrown while deserializing the class '%s': '%s',"
+                    .formatted(object.getClass().getName(), e.toString()));
         }
         return null;
     }
@@ -566,31 +565,31 @@ class JavaBeanTesterWorker<T, E> {
     private void processClassEqualsHashCodeToStringSymmetricTest(final T x, final T y) {
         // Verify that the objects were created successfully before testing equals, hashcode, and toString
         Assertions.assertNotNull(x,
-                String.format("Create new instance of class '%s' resulted in null", this.clazz.getName()));
+                "Create new instance of class '%s' resulted in null".formatted(this.clazz.getName()));
         Assertions.assertNotNull(y,
-                String.format("Create new instance of class '%s' resulted in null", this.clazz.getName()));
+                "Create new instance of class '%s' resulted in null".formatted(this.clazz.getName()));
 
         // Test Equals, HashCode, and ToString on Empty Objects
         Assertions.assertEquals(x, y,
-                String.format(".equals() should be consistent for two empty objects of type %s", this.clazz.getName()));
-        Assertions.assertEquals(x.hashCode(), y.hashCode(), String
-                .format(".hashCode() should be consistent for two empty objects of type %s", this.clazz.getName()));
-        Assertions.assertEquals(x.toString(), y.toString(), String
-                .format(".toString() should be consistent for two empty objects of type %s", this.clazz.getName()));
+                ".equals() should be consistent for two empty objects of type %s".formatted(this.clazz.getName()));
+        Assertions.assertEquals(x.hashCode(), y.hashCode(),
+                ".hashCode() should be consistent for two empty objects of type %s".formatted(this.clazz.getName()));
+        Assertions.assertEquals(x.toString(), y.toString(),
+                ".toString() should be consistent for two empty objects of type %s".formatted(this.clazz.getName()));
 
         // Test One Sided Tests on Empty Objects
         Assertions.assertNotEquals(x, null,
-                String.format("An empty object of type %s should not be equal to null", this.clazz.getName()));
+                "An empty object of type %s should not be equal to null".formatted(this.clazz.getName()));
         Assertions.assertEquals(x, x,
-                String.format("An empty object of type %s should be equal to itself", this.clazz.getName()));
+                "An empty object of type %s should be equal to itself".formatted(this.clazz.getName()));
 
         // If the class has setters, the previous tests would have been against empty classes
         // If so, load the classes and re-test
         if (this.classHasSetters(this.clazz)) {
             // Populate Side X
             if (this.populate(x, true)) {
-                Assertions.assertNotEquals(y, x, String.format(
-                        ".equals() should distinguish empty and loaded objects of type %s", this.clazz.getName()));
+                Assertions.assertNotEquals(y, x, ".equals() should distinguish empty and loaded objects of type %s"
+                        .formatted(this.clazz.getName()));
             } else {
                 Assertions.assertEquals(y, x);
             }
@@ -600,12 +599,11 @@ class JavaBeanTesterWorker<T, E> {
 
             // ReTest Equals and HashCode
             if (this.loadData == LoadData.ON) {
-                Assertions.assertEquals(x, y,
-                        String.format(".equals() should be equal for two instances of type %s with loaded data",
-                                this.clazz.getName()));
+                Assertions.assertEquals(x, y, ".equals() should be equal for two instances of type %s with loaded data"
+                        .formatted(this.clazz.getName()));
                 Assertions.assertEquals(x.hashCode(), y.hashCode(),
-                        String.format(".hashCode() should be equal for two instances of type %s with loaded data",
-                                this.clazz.getName()));
+                        ".hashCode() should be equal for two instances of type %s with loaded data"
+                                .formatted(this.clazz.getName()));
             } else {
                 assertEqualityContract(x, y);
             }
@@ -633,17 +631,17 @@ class JavaBeanTesterWorker<T, E> {
     private void processExtensionEqualsHashCodeToStringSymmetricTest(final T y, final E ext) {
         // Test Extension Equals and ToString on Empty Objects
         Assertions.assertNotEquals(ext, y,
-                String.format(".equals() should not be equal for extension of type %s and empty object of type %s",
-                        this.extension.getName(), this.clazz.getName()));
+                ".equals() should not be equal for extension of type %s and empty object of type %s"
+                        .formatted(this.extension.getName(), this.clazz.getName()));
         Assertions.assertNotEquals(ext.toString(), y.toString(),
-                String.format(".toString() should not be equal for extension of type %s and empty object of type %s",
-                        this.extension.getName(), this.clazz.getName()));
+                ".toString() should not be equal for extension of type %s and empty object of type %s"
+                        .formatted(this.extension.getName(), this.clazz.getName()));
 
         // Test Extension One Sided Tests on Empty Objects
         Assertions.assertNotEquals(ext, null,
-                String.format("An empty extension of type %s should not be equal to null", this.clazz.getName()));
+                "An empty extension of type %s should not be equal to null".formatted(this.clazz.getName()));
         Assertions.assertEquals(ext, ext,
-                String.format("An empty extension of type %s should be equal to itself", this.extension.getName()));
+                "An empty extension of type %s should be equal to itself".formatted(this.extension.getName()));
 
         // If the class has setters, the previous tests would have been against empty classes
         // If so, load the classes and re-test
@@ -653,20 +651,19 @@ class JavaBeanTesterWorker<T, E> {
 
             // ReTest Extension Equals (flip)
             Assertions.assertNotEquals(y, ext,
-                    String.format(".equals() should not be equal for extension of type %s and empty object of type %s",
-                            this.extension.getName(), this.clazz.getName()));
+                    ".equals() should not be equal for extension of type %s and empty object of type %s"
+                            .formatted(this.extension.getName(), this.clazz.getName()));
 
             // Populate Side Y
             this.getterSetterTests(y);
 
             // ReTest Extension Equals and ToString
             Assertions.assertNotEquals(ext, y,
-                    String.format(".equals() should not be equal for extension of type %s and empty object of type %s",
-                            this.extension.getName(), this.clazz.getName()));
+                    ".equals() should not be equal for extension of type %s and empty object of type %s"
+                            .formatted(this.extension.getName(), this.clazz.getName()));
             Assertions.assertNotEquals(ext.toString(), y.toString(),
-                    String.format(
-                            ".toString() should not be equal for extension of type %s and empty object of type %s",
-                            this.extension.getName(), this.clazz.getName()));
+                    ".toString() should not be equal for extension of type %s and empty object of type %s"
+                            .formatted(this.extension.getName(), this.clazz.getName()));
         }
 
         // If class is final, use Object.class for comparison needs
@@ -748,8 +745,8 @@ class JavaBeanTesterWorker<T, E> {
 
             } catch (final IllegalAccessException | IllegalArgumentException | InvocationTargetException
                     | SecurityException e) {
-                Assertions.fail(String.format("An exception was thrown while testing the property (equals) '%s': '%s'",
-                        prop.getName(), e.toString()));
+                Assertions.fail("An exception was thrown while testing the property (equals) '%s': '%s'"
+                        .formatted(prop.getName(), e.toString()));
             }
         }
     }
@@ -832,13 +829,13 @@ class JavaBeanTesterWorker<T, E> {
                 }
             }
             if (!missing.isEmpty()) {
-                Assertions.fail(String.format("Cannot skip properties that do not exist on '%s': %s", clazz.getName(),
-                        missing));
+                Assertions.fail(
+                        "Cannot skip properties that do not exist on '%s': %s".formatted(clazz.getName(), missing));
             }
             return usedProps.toArray(new PropertyDescriptor[0]);
         } catch (final IntrospectionException e) {
-            Assertions.fail(String.format("An exception was thrown while testing class '%s': '%s'",
-                    this.clazz.getName(), e.toString()));
+            Assertions.fail("An exception was thrown while testing class '%s': '%s'".formatted(this.clazz.getName(),
+                    e.toString()));
             return new PropertyDescriptor[0];
         }
     }

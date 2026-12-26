@@ -72,9 +72,9 @@ public class ClassInstance<T> {
                 return this.createInstanceWithBuilder(clazz, builderMethod);
             } catch (final IllegalAccessException | IllegalArgumentException | InvocationTargetException
                     | NoSuchMethodException | SecurityException e) {
-                Assertions.fail(String.format(
-                        "An exception was thrown while creating instance using Lombok @Builder for class '%s': '%s'",
-                        clazz.getName(), e.toString()));
+                Assertions.fail(
+                        "An exception was thrown while creating instance using Lombok @Builder for class '%s': '%s'"
+                                .formatted(clazz.getName(), e.toString()));
             }
         }
 
@@ -90,9 +90,9 @@ public class ClassInstance<T> {
                 try {
                     return (T) constructor.newInstance();
                 } catch (final InstantiationException | IllegalAccessException | InvocationTargetException e) {
-                    Assertions.fail(String.format(
-                            "An exception was thrown while testing class no-arg constructor (new instance) '%s': '%s'",
-                            constructor.getName(), e.toString()));
+                    Assertions.fail(
+                            "An exception was thrown while testing class no-arg constructor (new instance) '%s': '%s'"
+                                    .formatted(constructor.getName(), e.toString()));
                 }
             }
         }
@@ -117,9 +117,8 @@ public class ClassInstance<T> {
             try {
                 return (T) constructor.newInstance(values);
             } catch (final InstantiationException | IllegalAccessException | InvocationTargetException e) {
-                Assertions.fail(String.format(
-                        "An exception was thrown while testing the class (new instance) '%s' with '%s': '%s'",
-                        constructor.getName(), Arrays.toString(values), e.toString()));
+                Assertions.fail("An exception was thrown while testing the class (new instance) '%s' with '%s': '%s'"
+                        .formatted(constructor.getName(), Arrays.toString(values), e.toString()));
             }
         }
         return null;

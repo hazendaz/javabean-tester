@@ -27,7 +27,6 @@ import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -91,7 +90,7 @@ public class ValueBuilder {
      * Instantiates a new value builder.
      */
     public ValueBuilder() {
-        this(new HashMap<>(), Collections.emptySet(), null, List.of());
+        this(new HashMap<>(), Set.of(), null, List.of());
     }
 
     /**
