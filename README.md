@@ -99,5 +99,5 @@ JavaBeanTester.builder(Test.class).testPrivateConstructor();
 * `checkEquals()` enables equals/hashCode/toString/canEqual verification.
 * `checkSerializable()` fails fast when the class under test is not serializable and validates serializable round-tripping.
 * `loadData()` asks the tester to populate nested values when sample data is needed.
-* `skipStrictSerializable()` relaxes the equality assertion performed after serialization for complex object graphs.
+* `skipStrictSerializable()` skips the equality comparison after a serialization round trip. Serialization and deserialization must still succeed.
 * `skip("propertyName")` excludes specific bean properties from getter/setter checks.

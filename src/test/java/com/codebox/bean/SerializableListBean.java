@@ -9,26 +9,28 @@
 package com.codebox.bean;
 
 import java.io.Serializable;
+import java.util.ArrayList;
+import java.util.List;
 
 import lombok.Data;
 
 /**
- * The Class NonSerializableBean.
+ * The Class SerializableListBean.
  */
 @Data
-public class NonSerializableBean implements Serializable {
+public class SerializableListBean implements Serializable {
 
     /** The Constant serialVersionUID. */
     private static final long serialVersionUID = 1L;
 
-    /** The empty bean which is not serializable. */
-    private final EmptyBean emptyBean;
+    /** Serialization depends on the elements added to this list. */
+    private final List<Object> list;
 
     /**
-     * Make bean non serializable.
+     * Initialize the list.
      */
-    public NonSerializableBean() {
-        this.emptyBean = new EmptyBean();
+    public SerializableListBean() {
+        this.list = new ArrayList<>();
     }
 
 }

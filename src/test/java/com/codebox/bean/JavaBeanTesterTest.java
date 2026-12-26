@@ -14,7 +14,9 @@ import java.io.IOException;
 import java.io.NotSerializableException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 import java.util.Objects;
 
 import net.bytebuddy.description.type.TypeDescription;
@@ -271,22 +273,133 @@ class JavaBeanTesterTest {
     }
 
     /**
-     * Test non serializable.
+     * Test skip strict serialization accepts equal copy.
      */
     @Test
-    void testNonSerializableInternallyFails() {
-        JavaBeanTester.builder(NonSerializableBean.class).checkSerializable().skipStrictSerializable().test();
+    void testSkipStrictSerializationAcceptsEqualCopy() {
+        JavaBeanTester.builder(SerializableBean.class).checkSerializable().skipStrictSerializable().test();
     }
 
     /**
-     * Test non deserializable.
+     * Test skip strict serialization still reports read failure.
+     */
+    @Test
+    void testSkipStrictSerializationStillReportsReadFailure() {
+        final AssertionFailedError failure = Assertions.assertThrows(AssertionFailedError.class,
+                () -> JavaBeanTester.builder(SerializableWithFailingReadObject.class, null).checkSerializable()
+                        .skipStrictSerializable().checkEquals(false).checkConstructor(false).checkClear(false).test());
+        Assertions.assertTrue(failure.getMessage().contains("deserialize-failure"));
+    }
+
+    /**
+     * Test strict serialization detects lost transient list.
+     */
+    @Test
+    void testStrictSerializationDetectsLostTransientList() {
+        final AssertionFailedError failure = Assertions.assertThrows(AssertionFailedError.class,
+                () -> JavaBeanTester.builder(TransientListBean.class, null).checkSerializable().checkEquals(false)
+                        .checkConstructor(false).checkClear(false).test());
+        Assertions.assertEquals(List.of("first", "second"),
+                ((TransientListBean) failure.getExpected().getValue()).items);
+        Assertions.assertNull(((TransientListBean) failure.getActual().getValue()).items);
+    }
+
+    /**
+     * Test strict serialization accepts restored transient list.
+     */
+    @Test
+    void testStrictSerializationAcceptsRestoredTransientList() {
+        JavaBeanTester.builder(RestoredListBean.class, null).checkSerializable().checkEquals(false)
+                .checkConstructor(false).checkClear(false).test();
+    }
+
+    /**
+     * The Class TransientListBean.
+     */
+    public static class TransientListBean implements java.io.Serializable {
+        /** The serial version uid. */
+        private static final long serialVersionUID = 1L;
+
+        /** The items. */
+        protected transient List<Object> items = new ArrayList<>(List.of("first", "second"));
+
+        /**
+         * Instantiates a new transient list bean.
+         */
+        public TransientListBean() {
+        }
+
+        @Override
+        public boolean equals(final Object other) {
+            return other != null && getClass() == other.getClass()
+                    && Objects.equals(this.items, ((TransientListBean) other).items);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hashCode(this.items);
+        }
+    }
+
+    /**
+     * The Class RestoredListBean.
+     */
+    public static class RestoredListBean extends TransientListBean {
+        /** The serial version uid. */
+        private static final long serialVersionUID = 1L;
+
+        /**
+         * Instantiates a new restored list bean.
+         */
+        public RestoredListBean() {
+        }
+
+        /**
+         * Write object.
+         *
+         * @param stream
+         *            the stream
+         * @throws IOException
+         *             the io exception
+         */
+        private void writeObject(final ObjectOutputStream stream) throws IOException {
+            stream.defaultWriteObject();
+            stream.writeObject(this.items);
+        }
+
+        /**
+         * Read object.
+         *
+         * @param stream
+         *            the stream
+         * @throws IOException
+         *             the io exception
+         * @throws ClassNotFoundException
+         *             the class not found exception
+         */
+        private void readObject(final ObjectInputStream stream) throws IOException, ClassNotFoundException {
+            stream.defaultReadObject();
+            this.items = new ArrayList<>((List<?>) stream.readObject());
+        }
+    }
+
+    /**
+     * A nested field uses identity equality.
+     */
+    @Test
+    void testSkipStrictSerializationAcceptsUnequalCopy() {
+        JavaBeanTester.builder(BeanWithIdentityBasedField.class).checkSerializable().skipStrictSerializable().test();
+    }
+
+    /**
+     * A non-serializable element prevents writing the list.
      *
      * @throws Exception
      *             generic exception.
      */
     @Test
-    void testNonSerializable() throws Exception {
-        final NonDeserializableBean bean = new NonDeserializableBean();
+    void testSerializationRejectsNonSerializableListElement() throws Exception {
+        final SerializableListBean bean = new SerializableListBean();
         bean.getList().add(new Object());
 
         Assertions.assertThrows(NotSerializableException.class, () -> {
@@ -425,14 +538,10 @@ class JavaBeanTesterTest {
     }
 
     /**
-     * Test that an Externalizable class covers the Externalizable branch in implementsSerializable (L352) and the
-     * skipStrictSerializable else-branch assertNotEquals (L339).
+     * Externalizable beans can also skip equality checking.
      */
     @Test
     void testExternalizableBean() {
-        // SampleExternalizableBean uses identity equals; after round-trip the two instances differ →
-        // skipStrictSerializable triggers assertNotEquals (L339); Externalizable branch in
-        // implementsSerializable (L352) is also covered.
         JavaBeanTester.builder(SampleExternalizableBean.class).checkSerializable().skipStrictSerializable().test();
     }
 

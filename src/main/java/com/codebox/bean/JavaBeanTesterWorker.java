@@ -325,11 +325,8 @@ class JavaBeanTesterWorker<T, E> {
         final T object = new ClassInstance<T>().newInstance(this.clazz);
         if (this.implementsSerializable(object)) {
             final T newObject = this.canSerialize(object);
-            // Toggle to throw or not throw error with only one way working
             if (this.skipStrictSerializable != SkipStrictSerialize.ON) {
                 Assertions.assertEquals(object, newObject);
-            } else {
-                Assertions.assertNotEquals(object, newObject);
             }
             return;
         }

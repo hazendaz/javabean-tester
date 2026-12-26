@@ -9,28 +9,26 @@
 package com.codebox.bean;
 
 import java.io.Serializable;
-import java.util.ArrayList;
-import java.util.List;
 
 import lombok.Data;
 
 /**
- * The Class NonDeserializableBean.
+ * The Class BeanWithIdentityBasedField.
  */
 @Data
-public class NonDeserializableBean implements Serializable {
+public class BeanWithIdentityBasedField implements Serializable {
 
     /** The Constant serialVersionUID. */
     private static final long serialVersionUID = 1L;
 
-    /** The array which can sometimes not be serializable. */
-    private final List<Object> list;
+    /** EmptyBean inherits identity equality from Object. */
+    private final EmptyBean emptyBean;
 
     /**
-     * Make bean non deserializable.
+     * Initialize the identity-based field.
      */
-    public NonDeserializableBean() {
-        this.list = new ArrayList<>();
+    public BeanWithIdentityBasedField() {
+        this.emptyBean = new EmptyBean();
     }
 
 }

@@ -17,10 +17,8 @@ import java.io.ObjectOutput;
  * The Class SampleExternalizableBean.
  *
  * <p>
- * A minimal {@link Externalizable} bean that uses identity equals ({@code Object.equals}). After a
- * serialize/deserialize round-trip the two instances are NOT equal, which exercises the {@code skipStrictSerializable}
- * else-branch in {@code JavaBeanTesterWorker.checkSerializableTest()} as well as the {@code Externalizable} branch in
- * {@code implementsSerializable()}.
+ * A minimal {@link Externalizable} bean that uses identity equals ({@code Object.equals}). Its deserialized copy
+ * compares unequal.
  */
 public class SampleExternalizableBean implements Externalizable {
 
