@@ -102,7 +102,27 @@ JavaBeanTester.builder(Test.class).testPrivateConstructor();
 * `checkSerializable()` fails fast when the class under test is not serializable and validates serializable round-tripping.
 * `loadData()` asks the tester to populate nested values when sample data is needed.
 * `skipStrictSerializable()` skips the equality comparison after a serialization round trip. Serialization and deserialization must still succeed.
-* `skip("propertyName")` excludes specific bean properties from getter/setter checks.
+* `skip("propertyName")` excludes properties from population, accessor checks, equality test mutations and copying.
+
+### Skipping properties
+
+Use a dotted path to skip a property on one nested bean while testing the same property on another:
+
+```java
+JavaBeanTester.builder(Person.class)
+    .loadData()
+    .skip("password", "home.zipCode")
+    .checkEquals()
+    .test();
+```
+
+The tester skips `password` on the person and `zipCode` on the home address. It still tests `work.zipCode`.
+Each path segment must match a JavaBeans property on its declared type. The tester checks paths even when
+nested loading is disabled. Skipping a parent skips its entire branch, including any supplier for that property.
+
+Skips also apply when copying the bean and its generated extension. They do not change constructor arguments
+or the behavior of the bean's own methods. EqualsVerifier still checks the whole class. Skipping an accessor
+does not require the bean to exclude that field from `equals()`.
 
 ### Equality and hash codes
 
@@ -119,6 +139,10 @@ Calling `strictEqualsVerifier(false)` restores the default behavior without disa
 
 Equal objects must have equal hash codes. Unequal objects may share a hash code, including a bean and its
 extension. The tester uses `equals()` to decide whether objects are equal.
+
+If all supplied values match the bean's initial values (for example, `false` for a boolean), the populated
+bean is expected to remain equal to a fresh bean. When testing prepared objects, `testEquals(instance, expected)`
+restores each property it changes, even if a supplier or assertion fails.
 
 ### Getter and setter checks
 

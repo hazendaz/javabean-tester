@@ -271,8 +271,8 @@ public class JavaBeanTesterBuilder<T, E> {
     }
 
     /**
-     * Skips the supplied bean properties during getter/setter validation. Validation fails if any supplied name does
-     * not match a JavaBeans property.
+     * Excludes properties from accessor checks, population and copying. Use a dotted path such as
+     * {@code address.zipCode} for nested beans. Each segment must name an existing JavaBeans property.
      *
      * @param propertyNames
      *            the bean property names to exclude

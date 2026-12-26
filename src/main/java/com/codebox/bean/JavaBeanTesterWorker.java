@@ -39,6 +39,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Supplier;
 
@@ -102,7 +103,7 @@ class JavaBeanTesterWorker<T, E> {
     private Set<String> skipThese = new HashSet<>();
 
     /** Shared only during one equality comparison. */
-    private Map<Class<?>, Object> identityValues;
+    private Map<ValueBuilder.SampleKey, Object> identityValues;
 
     /** Types on the current path, including the bean under test. */
     private final Set<Class<?>> ancestors = new HashSet<>();
@@ -199,6 +200,20 @@ class JavaBeanTesterWorker<T, E> {
      *            the instance of class under test.
      */
     void getterSetterTests(final T instance) {
+        this.populate(instance, false);
+    }
+
+    /**
+     * Track changes only for the comparison between a fresh bean and a populated one.
+     *
+     * @param instance
+     *            the instance
+     * @param compareDefaults
+     *            the compare defaults
+     * @return true, if successful
+     */
+    private boolean populate(final T instance, final boolean compareDefaults) {
+        boolean changed = false;
         final PropertyDescriptor[] props = this.getProps(this.clazz);
         for (final PropertyDescriptor prop : props) {
             Method getter = prop.getReadMethod();
@@ -234,7 +249,9 @@ class JavaBeanTesterWorker<T, E> {
                         // Call the set method, then check the same value comes back out of the get method
                         setter.invoke(bean, value);
 
-                        // Use data set on instance
+                        if (compareDefaults && !changed) {
+                            changed = !Objects.deepEquals(getter.invoke(instance), value);
+                        }
                         setter.invoke(instance, value);
 
                         final Object expectedValue = value;
@@ -281,6 +298,7 @@ class JavaBeanTesterWorker<T, E> {
                 }
             }
         }
+        return changed;
     }
 
     /**
@@ -338,7 +356,7 @@ class JavaBeanTesterWorker<T, E> {
 
             // Load Data
             for (int i = 0; i < values.length; i++) {
-                values[i] = this.buildValue(types[i], LoadType.STANDARD_DATA);
+                values[i] = this.buildValue(types[i], LoadType.STANDARD_DATA, Set.of());
             }
 
             try {
@@ -432,9 +450,32 @@ class JavaBeanTesterWorker<T, E> {
     private Object propertyValue(final PropertyDescriptor property, final Class<?> type, final LoadType loadType) {
         final Supplier<?> supplier = this.propertySuppliers.getOrDefault(property.getName(),
                 this.typeSuppliers.get(type));
-        return supplier == null ? this.buildValue(type, loadType)
-                : ValueBuilder.suppliedValue(supplier, type,
-                        "property '" + property.getName() + "' on " + this.clazz.getName());
+        if (supplier != null) {
+            return ValueBuilder.suppliedValue(supplier, type,
+                    "property '" + property.getName() + "' on " + this.clazz.getName());
+        }
+        return this.buildValue(type, loadType, this.nestedSkips(property.getName()));
+    }
+
+    /**
+     * Nested skips.
+     *
+     * @param name
+     *            the name
+     * @return the set
+     */
+    private Set<String> nestedSkips(final String name) {
+        if (this.skipThese.isEmpty()) {
+            return Set.of();
+        }
+        final String prefix = name + ".";
+        final Set<String> nested = new HashSet<>();
+        for (final String path : this.skipThese) {
+            if (path.startsWith(prefix)) {
+                nested.add(path.substring(prefix.length()));
+            }
+        }
+        return Set.copyOf(nested);
     }
 
     /**
@@ -446,13 +487,15 @@ class JavaBeanTesterWorker<T, E> {
      *            the return type
      * @param loadType
      *            the load type
+     * @param skipped
+     *            paths relative to this value
      *
      * @return the object
      */
-    private <R> Object buildValue(final Class<R> returnType, final LoadType loadType) {
+    private <R> Object buildValue(final Class<R> returnType, final LoadType loadType, final Set<String> skipped) {
         final ValueBuilder valueBuilder = new ValueBuilder(this.typeSuppliers, this.ancestors, this.identityValues);
         valueBuilder.setLoadData(this.loadData);
-        return valueBuilder.buildValue(returnType, loadType);
+        return valueBuilder.buildValue(returnType, loadType, skipped);
     }
 
     /**
@@ -551,12 +594,12 @@ class JavaBeanTesterWorker<T, E> {
         // If so, load the classes and re-test
         if (this.classHasSetters(this.clazz)) {
             // Populate Side X
-            this.getterSetterTests(x);
-
-            // ReTest Equals (flip)
-            Assertions.assertNotEquals(y, x,
-                    String.format(".equals() should not be consistent for one empty and one loaded object of type %s",
-                            this.clazz.getName()));
+            if (this.populate(x, true)) {
+                Assertions.assertNotEquals(y, x, String.format(
+                        ".equals() should distinguish empty and loaded objects of type %s", this.clazz.getName()));
+            } else {
+                Assertions.assertEquals(y, x);
+            }
 
             // Populate Side Y
             this.getterSetterTests(y);
@@ -582,7 +625,7 @@ class JavaBeanTesterWorker<T, E> {
                     return value == null ? Boolean.FALSE : value;
                 }
                 return value;
-            });
+            }, this.skipThese);
             Assertions.assertEquals(e, x);
             Assertions.assertEquals(e.hashCode(), x.hashCode());
         } catch (final Exception e) {
@@ -651,7 +694,7 @@ class JavaBeanTesterWorker<T, E> {
                     return value == null ? Boolean.FALSE : value;
                 }
                 return value;
-            });
+            }, this.skipThese);
             Assertions.assertEquals(e, ext);
             Assertions.assertEquals(e.hashCode(), ext.hashCode());
         } catch (final Exception e) {
@@ -674,6 +717,13 @@ class JavaBeanTesterWorker<T, E> {
         } else {
             Assertions.assertNotEquals(right, left);
         }
+    }
+
+    /** Preserve the original failure if restoring a property also throws. */
+    @FunctionalInterface
+    private interface PropertyRestore extends AutoCloseable {
+        @Override
+        void close() throws IllegalAccessException, InvocationTargetException;
     }
 
     /**
@@ -719,24 +769,13 @@ class JavaBeanTesterWorker<T, E> {
                         // Save original value
                         final Object original = getter.invoke(instance);
 
-                        // Build a value of the correct type to be passed to the set method using alternate test
-                        Object value = this.propertyValue(prop, returnType, LoadType.ALTERNATE_DATA);
-
-                        // Call the set method, then check the same value comes back out of the get method
-                        setter.invoke(instance, value);
-
-                        assertEqualityContract(instance, expected);
-
-                        // Build a value of the correct type to be passed to the set method using null test
-                        value = this.propertyValue(prop, returnType, LoadType.NULL_DATA);
-
-                        // Call the set method, then check the same value comes back out of the get method
-                        setter.invoke(instance, value);
-
-                        assertEqualityContract(instance, expected);
-
-                        // Reset to original value
-                        setter.invoke(instance, original);
+                        final Object alternate = this.propertyValue(prop, returnType, LoadType.ALTERNATE_DATA);
+                        try (PropertyRestore restore = () -> setter.invoke(instance, original)) {
+                            setter.invoke(instance, alternate);
+                            assertEqualityContract(instance, expected);
+                            setter.invoke(instance, this.propertyValue(prop, returnType, LoadType.NULL_DATA));
+                            assertEqualityContract(instance, expected);
+                        }
 
                     } catch (final IllegalAccessException | IllegalArgumentException | InvocationTargetException
                             | SecurityException e) {
@@ -787,10 +826,15 @@ class JavaBeanTesterWorker<T, E> {
             if (this.skipThese.isEmpty()) {
                 return props;
             }
-            final Set<String> missing = new HashSet<>(this.skipThese);
+            final Set<String> missing = new HashSet<>();
+            for (final String path : this.skipThese) {
+                if (!hasPath(props, path)) {
+                    missing.add(path);
+                }
+            }
             final List<PropertyDescriptor> usedProps = new ArrayList<>(props.length);
             for (final PropertyDescriptor prop : props) {
-                if (!missing.remove(prop.getName())) {
+                if (!this.skipThese.contains(prop.getName())) {
                     usedProps.add(prop);
                 }
             }
@@ -804,6 +848,36 @@ class JavaBeanTesterWorker<T, E> {
                     this.clazz.getName(), e.toString()));
             return new PropertyDescriptor[0];
         }
+    }
+
+    /**
+     * Validate the complete path even when nested population is disabled or a supplier overrides the parent.
+     *
+     * @param properties
+     *            the properties
+     * @param path
+     *            the path
+     * @return true, if successful
+     * @throws IntrospectionException
+     *             the introspection exception
+     */
+    private static boolean hasPath(PropertyDescriptor[] properties, final String path) throws IntrospectionException {
+        if (path == null) {
+            return false;
+        }
+        final String[] parts = path.split("\\.", -1);
+        for (int i = 0; i < parts.length; i++) {
+            final String name = parts[i];
+            final PropertyDescriptor property = Arrays.stream(properties).filter(p -> p.getName().equals(name))
+                    .findFirst().orElse(null);
+            if (property == null || property.getPropertyType() == null) {
+                return false;
+            }
+            if (i + 1 < parts.length) {
+                properties = Introspector.getBeanInfo(property.getPropertyType()).getPropertyDescriptors();
+            }
+        }
+        return true;
     }
 
 }

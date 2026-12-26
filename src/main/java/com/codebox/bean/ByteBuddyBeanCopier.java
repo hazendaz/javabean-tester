@@ -11,6 +11,7 @@ package com.codebox.bean;
 import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The Class ByteBuddyBeanCopier.
@@ -35,6 +36,22 @@ public final class ByteBuddyBeanCopier {
      *            the converter
      */
     public static void copy(Object source, Object target, BooleanConverter converter) {
+        copy(source, target, converter, Set.of());
+    }
+
+    /**
+     * Copy.
+     *
+     * @param source
+     *            the source
+     * @param target
+     *            the target
+     * @param converter
+     *            the converter
+     * @param skipped
+     *            the skipped
+     */
+    static void copy(Object source, Object target, BooleanConverter converter, Set<String> skipped) {
         if (source == null || target == null) {
             return;
         }
@@ -55,6 +72,9 @@ public final class ByteBuddyBeanCopier {
 
         for (Map.Entry<String, Method> entry : setters.entrySet()) {
             String property = entry.getKey();
+            if (skipped.contains(property)) {
+                continue;
+            }
             Method setter = entry.getValue();
             Method getter = getters.get(property);
 

@@ -62,9 +62,20 @@ public class ValueBuilder {
     @Getter(AccessLevel.NONE)
     private final Set<Class<?>> ancestors;
 
+    /**
+     * Identity-based samples can only be reused for the same set of excluded properties.
+     *
+     * @param type
+     *            the type
+     * @param skipped
+     *            the skipped
+     */
+    record SampleKey(Class<?> type, Set<String> skipped) {
+    }
+
     /** Generated children that inherit Object.equals, shared for one equality comparison. */
     @Getter(AccessLevel.NONE)
-    private final Map<Class<?>, Object> identityValues;
+    private final Map<SampleKey, Object> identityValues;
 
     /** The load data. */
     private LoadData loadData;
@@ -87,7 +98,7 @@ public class ValueBuilder {
      *            shared samples for equality checks, or null for independent generation
      */
     ValueBuilder(final Map<Class<?>, Supplier<?>> typeSuppliers, final Set<Class<?>> ancestors,
-            final Map<Class<?>, Object> identityValues) {
+            final Map<SampleKey, Object> identityValues) {
         this.typeSuppliers = typeSuppliers;
         this.ancestors = ancestors;
         this.identityValues = identityValues;
@@ -143,6 +154,23 @@ public class ValueBuilder {
      * @return the object
      */
     public <T> Object buildValue(final Class<T> clazz, final LoadType loadType) {
+        return this.buildValue(clazz, loadType, Set.of());
+    }
+
+    /**
+     * Build value.
+     *
+     * @param <T>
+     *            the t
+     * @param clazz
+     *            the clazz
+     * @param loadType
+     *            the load type
+     * @param skipped
+     *            the skipped
+     * @return the object
+     */
+    <T> Object buildValue(final Class<T> clazz, final LoadType loadType, final Set<String> skipped) {
         final Supplier<?> supplier = this.typeSuppliers.get(clazz);
         if (supplier != null) {
             return suppliedValue(supplier, clazz, "type " + clazz.getTypeName());
@@ -152,10 +180,12 @@ public class ValueBuilder {
         for (final Constructor<?> ctr : ctrs) {
             if (ctr.getParameterTypes().length == 0 && clazz != String.class) {
                 if (this.loadData == LoadData.ON && !this.ancestors.contains(clazz)) {
-                    if (this.identityValues != null && this.identityValues.containsKey(clazz)) {
-                        return this.identityValues.get(clazz);
+                    final SampleKey key = new SampleKey(clazz, skipped);
+                    if (this.identityValues != null && this.identityValues.containsKey(key)) {
+                        return this.identityValues.get(key);
                     }
                     final JavaBeanTesterWorker<T, Object> beanTesterWorker = new JavaBeanTesterWorker<>(clazz);
+                    beanTesterWorker.getSkipThese().addAll(skipped);
                     beanTesterWorker.setIdentityValues(this.identityValues);
                     beanTesterWorker.getAncestors().addAll(this.ancestors);
                     beanTesterWorker.getTypeSuppliers().putAll(this.typeSuppliers);
@@ -163,7 +193,7 @@ public class ValueBuilder {
                     final T nested = new ClassInstance<T>(this).newInstance(clazz);
                     beanTesterWorker.getterSetterTests(nested);
                     if (this.identityValues != null && usesIdentityEquality(clazz)) {
-                        this.identityValues.put(clazz, nested);
+                        this.identityValues.put(key, nested);
                     }
                     return nested;
                 }
