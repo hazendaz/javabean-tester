@@ -17,7 +17,7 @@ Alternatively you can pull it using Maven:
 <dependency>
   <groupId>com.github.hazendaz</groupId>
   <artifactId>javabean-tester</artifactId>
-  <version>2.13.0</version>
+  <version>3.0.0</version>
   <scope>test</scope>
 </dependency>
 ```
