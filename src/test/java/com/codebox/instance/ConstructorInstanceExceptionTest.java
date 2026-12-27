@@ -9,6 +9,7 @@
 package com.codebox.instance;
 
 import java.lang.reflect.Constructor;
+import java.lang.reflect.InvocationTargetException;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
@@ -32,8 +33,7 @@ class ConstructorInstanceExceptionTest {
     }
 
     /**
-     * The Class PrivateConstructorClass triggers IllegalAccessException (private constructor, but may not throw in
-     * modern JVMs).
+     * The private constructor is inaccessible to ConstructorInstance.
      */
     static class PrivateConstructorClass {
 
@@ -94,7 +94,9 @@ class ConstructorInstanceExceptionTest {
     @Test
     void testNewInstanceInstantiationException() throws Exception {
         Constructor<?> ctor = AbstractClass.class.getDeclaredConstructor();
-        Assertions.assertThrows(org.opentest4j.AssertionFailedError.class, () -> ConstructorInstance.newInstance(ctor));
+        final AssertionFailedError failure = Assertions.assertThrows(AssertionFailedError.class,
+                () -> ConstructorInstance.newInstance(ctor));
+        Assertions.assertTrue(failure.getMessage().contains(InstantiationException.class.getName()));
     }
 
     /**
@@ -106,7 +108,9 @@ class ConstructorInstanceExceptionTest {
     @Test
     void testNewInstanceInvocationTargetException() throws Exception {
         Constructor<?> ctor = ThrowsOnConstruct.class.getDeclaredConstructor();
-        Assertions.assertThrows(org.opentest4j.AssertionFailedError.class, () -> ConstructorInstance.newInstance(ctor));
+        final AssertionFailedError failure = Assertions.assertThrows(AssertionFailedError.class,
+                () -> ConstructorInstance.newInstance(ctor));
+        Assertions.assertTrue(failure.getMessage().contains(InvocationTargetException.class.getName()));
     }
 
     /**
@@ -130,7 +134,9 @@ class ConstructorInstanceExceptionTest {
     @Test
     void testNewInstanceWithInaccessibleConstructorThrowsAssertionFailure() throws Exception {
         Constructor<?> ctor = PrivateConstructorClass.class.getDeclaredConstructor();
-        Assertions.assertThrows(AssertionFailedError.class, () -> ConstructorInstance.newInstance(ctor));
+        final AssertionFailedError failure = Assertions.assertThrows(AssertionFailedError.class,
+                () -> ConstructorInstance.newInstance(ctor));
+        Assertions.assertTrue(failure.getMessage().contains(IllegalAccessException.class.getName()));
     }
 
     /**
