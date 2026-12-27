@@ -9,8 +9,10 @@
 package com.codebox.builders;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
+
 import javassist.CannotCompileException;
 import javassist.ClassPool;
 import javassist.CtClass;
@@ -31,17 +33,25 @@ import org.slf4j.LoggerFactory;
  * @param &lt;T&gt;
  *            the type to extend
  */
-<span class="fc" id="L34">public class ExtensionBuilder&lt;T&gt; {</span>
+public class ExtensionBuilder&lt;T&gt; {
 
     /** The Constant logger. */
-<span class="fc" id="L37">    private static final Logger logger = LoggerFactory.getLogger(ExtensionBuilder.class);</span>
+<span class="fc" id="L39">    private static final Logger logger = LoggerFactory.getLogger(ExtensionBuilder.class);</span>
+
+    /**
+     * Instantiates a new extension builder.
+     */
+<span class="fc" id="L44">    public ExtensionBuilder() {</span>
+<span class="fc" id="L45">    }</span>
 
     /**
      * Generates a dynamic subclass of the given class with additional String properties and their getters/setters.
      *
      * @param clazz
      *            the class to extend
+     *
      * @return the generated class
+     *
      * @throws NotFoundException
      *             if the class cannot be found in the class pool
      * @throws CannotCompileException
@@ -50,37 +60,37 @@ import org.slf4j.LoggerFactory;
     public Class&lt;?&gt; generate(final Class&lt;T&gt; clazz) throws NotFoundException, CannotCompileException {
         try {
             // If extension already recreated, return it
-<span class="fc" id="L53">            return Class.forName(clazz.getName() + &quot;Extension&quot;);</span>
-<span class="fc" id="L54">        } catch (final ClassNotFoundException e) {</span>
+<span class="fc" id="L63">            return Class.forName(clazz.getName() + &quot;Extension&quot;);</span>
+<span class="fc" id="L64">        } catch (final ClassNotFoundException e) {</span>
             // No extension exists, so create it
-<span class="fc" id="L56">            ExtensionBuilder.logger.trace(&quot;No extension exists, so create it&quot;, e);</span>
+<span class="fc" id="L66">            ExtensionBuilder.logger.trace(&quot;No extension exists, so create it&quot;, e);</span>
         }
 
-<span class="fc" id="L59">        final ClassPool pool = ClassPool.getDefault();</span>
-<span class="fc" id="L60">        final CtClass cc = pool.makeClass(clazz.getName() + &quot;Extension&quot;);</span>
+<span class="fc" id="L69">        final ClassPool pool = ClassPool.getDefault();</span>
+<span class="fc" id="L70">        final CtClass cc = pool.makeClass(clazz.getName() + &quot;Extension&quot;);</span>
 
         // add super class
-<span class="fc" id="L63">        cc.setSuperclass(ExtensionBuilder.resolveCtClass(clazz));</span>
+<span class="fc" id="L73">        cc.setSuperclass(ExtensionBuilder.resolveCtClass(clazz));</span>
 
-<span class="fc" id="L65">        final Map&lt;String, Class&lt;?&gt;&gt; properties = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L66">        properties.put(&quot;jbExtension1&quot;, String.class);</span>
-<span class="fc" id="L67">        properties.put(&quot;jbExtension2&quot;, String.class);</span>
-<span class="fc" id="L68">        properties.put(&quot;jbExtension3&quot;, String.class);</span>
-<span class="fc" id="L69">        properties.put(&quot;jbExtension4&quot;, String.class);</span>
+<span class="fc" id="L75">        final Map&lt;String, Class&lt;?&gt;&gt; properties = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L76">        properties.put(&quot;jbExtension1&quot;, String.class);</span>
+<span class="fc" id="L77">        properties.put(&quot;jbExtension2&quot;, String.class);</span>
+<span class="fc" id="L78">        properties.put(&quot;jbExtension3&quot;, String.class);</span>
+<span class="fc" id="L79">        properties.put(&quot;jbExtension4&quot;, String.class);</span>
 
-<span class="fc bfc" id="L71" title="All 2 branches covered.">        for (final Entry&lt;String, Class&lt;?&gt;&gt; entry : properties.entrySet()) {</span>
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        for (final Entry&lt;String, Class&lt;?&gt;&gt; entry : properties.entrySet()) {</span>
 
             // Add field
-<span class="fc" id="L74">            cc.addField(new CtField(ExtensionBuilder.resolveCtClass(entry.getValue()), entry.getKey(), cc));</span>
+<span class="fc" id="L84">            cc.addField(new CtField(ExtensionBuilder.resolveCtClass(entry.getValue()), entry.getKey(), cc));</span>
 
             // Add getter
-<span class="fc" id="L77">            cc.addMethod(ExtensionBuilder.generateGetter(cc, entry.getKey(), entry.getValue()));</span>
+<span class="fc" id="L87">            cc.addMethod(ExtensionBuilder.generateGetter(cc, entry.getKey(), entry.getValue()));</span>
 
             // Add setter
-<span class="fc" id="L80">            cc.addMethod(ExtensionBuilder.generateSetter(cc, entry.getKey(), entry.getValue()));</span>
-<span class="fc" id="L81">        }</span>
+<span class="fc" id="L90">            cc.addMethod(ExtensionBuilder.generateSetter(cc, entry.getKey(), entry.getValue()));</span>
+<span class="fc" id="L91">        }</span>
 
-<span class="fc" id="L83">        return cc.toClass();</span>
+<span class="fc" id="L93">        return cc.toClass();</span>
     }
 
     /**
@@ -92,19 +102,21 @@ import org.slf4j.LoggerFactory;
      *            the name of the field
      * @param fieldClass
      *            the type of the field
+     *
      * @return the generated getter method
+     *
      * @throws CannotCompileException
      *             if the method cannot be compiled
      */
     private static CtMethod generateGetter(final CtClass declaringClass, final String fieldName,
             final Class&lt;?&gt; fieldClass) throws CannotCompileException {
-<span class="fc" id="L101">        String methodSrc = &quot;&quot;&quot;</span>
+<span class="fc" id="L113">        String methodSrc = &quot;&quot;&quot;</span>
                 public %s get%s() {
                     return this.%s;
                 }
-<span class="fc" id="L105">                &quot;&quot;&quot;.formatted(fieldClass.getName(), fieldName.substring(0, 1).toUpperCase() + fieldName.substring(1),</span>
-                fieldName);
-<span class="fc" id="L107">        return CtMethod.make(methodSrc, declaringClass);</span>
+<span class="fc" id="L117">                &quot;&quot;&quot;.formatted(fieldClass.getName(),</span>
+<span class="fc" id="L118">                fieldName.substring(0, 1).toUpperCase(Locale.ROOT) + fieldName.substring(1), fieldName);</span>
+<span class="fc" id="L119">        return CtMethod.make(methodSrc, declaringClass);</span>
     }
 
     /**
@@ -116,19 +128,21 @@ import org.slf4j.LoggerFactory;
      *            the name of the field
      * @param fieldClass
      *            the type of the field
+     *
      * @return the generated setter method
+     *
      * @throws CannotCompileException
      *             if the method cannot be compiled
      */
     private static CtMethod generateSetter(final CtClass declaringClass, final String fieldName,
             final Class&lt;?&gt; fieldClass) throws CannotCompileException {
-<span class="fc" id="L125">        String methodSrc = &quot;&quot;&quot;</span>
+<span class="fc" id="L139">        String methodSrc = &quot;&quot;&quot;</span>
                 public void set%s(%s %s) {
                     this.%s = %s;
                 }
-<span class="fc" id="L129">                &quot;&quot;&quot;.formatted(fieldName.substring(0, 1).toUpperCase() + fieldName.substring(1), fieldClass.getName(),</span>
-                fieldName, fieldName, fieldName);
-<span class="fc" id="L131">        return CtMethod.make(methodSrc, declaringClass);</span>
+<span class="fc" id="L143">                &quot;&quot;&quot;.formatted(fieldName.substring(0, 1).toUpperCase(Locale.ROOT) + fieldName.substring(1),</span>
+<span class="fc" id="L144">                fieldClass.getName(), fieldName, fieldName, fieldName);</span>
+<span class="fc" id="L145">        return CtMethod.make(methodSrc, declaringClass);</span>
     }
 
     /**
@@ -136,12 +150,14 @@ import org.slf4j.LoggerFactory;
      *
      * @param clazz
      *            the Java class to resolve
+     *
      * @return the corresponding CtClass
+     *
      * @throws NotFoundException
      *             if the class cannot be found in the class pool
      */
     private static CtClass resolveCtClass(final Class&lt;?&gt; clazz) throws NotFoundException {
-<span class="fc" id="L144">        return ClassPool.getDefault().get(clazz.getName());</span>
+<span class="fc" id="L160">        return ClassPool.getDefault().get(clazz.getName());</span>
     }
 
 }

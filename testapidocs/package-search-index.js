@@ -1,1 +1,1 @@
-packageSearchIndex = [{"l":"All Packages","u":"allpackages-index.html","k":"18"},{"m":"com.codebox.javabean.tester","l":"com.codebox.bean"},{"m":"com.codebox.javabean.tester","l":"com.codebox.builders"},{"m":"com.codebox.javabean.tester","l":"com.codebox.instance"},{"m":"com.codebox.javabean.tester","l":"com.codebox.util"}];updateSearchResults();
+packageSearchIndex = [{"l":"All Packages","u":"allpackages-index.html","k":"18"},{"l":"com.codebox.bean"},{"l":"com.codebox.builders"},{"l":"com.codebox.instance"},{"l":"com.codebox.util"}];updateSearchResults();

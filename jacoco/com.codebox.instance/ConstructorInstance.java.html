@@ -37,11 +37,10 @@ public final class ConstructorInstance {
         try {
 <span class="fc" id="L38">            return constructor.newInstance();</span>
 <span class="fc" id="L39">        } catch (final InstantiationException | IllegalAccessException | InvocationTargetException e) {</span>
-<span class="pc" id="L40">            Assertions.fail(</span>
-<span class="fc" id="L41">                    String.format(&quot;An exception was thrown while testing the constructor (new instance) '%s': '%s'&quot;,</span>
-<span class="fc" id="L42">                            constructor.getName(), e.toString()));</span>
+<span class="pc" id="L40">            Assertions.fail(&quot;An exception was thrown while testing the constructor (new instance) '%s': '%s'&quot;</span>
+<span class="fc" id="L41">                    .formatted(constructor.getName(), e.toString()));</span>
         }
-<span class="nc" id="L44">        return null;</span>
+<span class="nc" id="L43">        return null;</span>
     }
 
     /**
@@ -51,17 +50,17 @@ public final class ConstructorInstance {
      *            the clazz
      */
     public static void inaccessible(final Class&lt;?&gt; clazz) {
-<span class="fc" id="L54">        final Constructor&lt;?&gt;[] ctors = clazz.getDeclaredConstructors();</span>
-<span class="fc" id="L55">        Assertions.assertEquals(1, ctors.length, &quot;Utility class should only have one constructor&quot;);</span>
-<span class="fc" id="L56">        final Constructor&lt;?&gt; ctor = ctors[0];</span>
-<span class="fc" id="L57">        Assertions.assertFalse(ctor.canAccess(null), &quot;Utility class constructor should be inaccessible&quot;);</span>
+<span class="fc" id="L53">        final Constructor&lt;?&gt;[] ctors = clazz.getDeclaredConstructors();</span>
+<span class="fc" id="L54">        Assertions.assertEquals(1, ctors.length, &quot;Utility class should only have one constructor&quot;);</span>
+<span class="fc" id="L55">        final Constructor&lt;?&gt; ctor = ctors[0];</span>
+<span class="fc" id="L56">        Assertions.assertFalse(ctor.canAccess(null), &quot;Utility class constructor should be inaccessible&quot;);</span>
         // Make accessible 'true' in order to test following assert.
-<span class="fc" id="L59">        ctor.setAccessible(true);</span>
-<span class="fc" id="L60">        final Object object = ConstructorInstance.newInstance(ctor);</span>
-<span class="pc bpc" id="L61" title="1 of 2 branches missed.">        Assertions.assertEquals(clazz, object == null ? &quot;null&quot; : object.getClass(),</span>
-                &quot;You would expect the constructor to return the expected type&quot;);
-        // Set accessible back to 'false'
-<span class="fc" id="L64">        ctor.setAccessible(false);</span>
-<span class="fc" id="L65">    }</span>
+<span class="fc" id="L58">        ctor.setAccessible(true);</span>
+        try {
+<span class="fc" id="L60">            Assertions.assertInstanceOf(clazz, ConstructorInstance.newInstance(ctor));</span>
+        } finally {
+<span class="fc" id="L62">            ctor.setAccessible(false);</span>
+        }
+<span class="fc" id="L64">    }</span>
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

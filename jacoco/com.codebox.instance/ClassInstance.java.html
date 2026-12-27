@@ -26,7 +26,28 @@ import org.junit.jupiter.api.Assertions;
  * @param &lt;T&gt;
  *            the element type
  */
-<span class="fc" id="L29">public class ClassInstance&lt;T&gt; {</span>
+public class ClassInstance&lt;T&gt; {
+
+    /** The value builder. */
+    private final ValueBuilder valueBuilder;
+
+    /**
+     * Instantiates a new class instance.
+     */
+    public ClassInstance() {
+<span class="fc" id="L38">        this(new ValueBuilder());</span>
+<span class="fc" id="L39">        this.valueBuilder.setLoadData(LoadData.ON);</span>
+<span class="fc" id="L40">    }</span>
+
+    /**
+     * Creates instances using the supplied generator for constructor arguments.
+     *
+     * @param valueBuilder
+     *            the constructor argument generator
+     */
+<span class="fc" id="L48">    public ClassInstance(final ValueBuilder valueBuilder) {</span>
+<span class="fc" id="L49">        this.valueBuilder = valueBuilder;</span>
+<span class="fc" id="L50">    }</span>
 
     /**
      * New instance. This will get the first available constructor to run the test on. This allows for instances where
@@ -40,78 +61,77 @@ import org.junit.jupiter.api.Assertions;
     @SuppressWarnings(&quot;unchecked&quot;)
     public final T newInstance(final Class&lt;T&gt; clazz) {
         // If class is null, return null
-<span class="fc bfc" id="L43" title="All 2 branches covered.">        if (clazz == null) {</span>
-<span class="fc" id="L44">            return null;</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        if (clazz == null) {</span>
+<span class="fc" id="L65">            return null;</span>
         }
 
         // Check if class has Lombok @Builder pattern (static builder() method)
-<span class="fc" id="L48">        Method builderMethod = LombokBuilderUtil.getLombokBuilderMethod(clazz);</span>
-<span class="fc bfc" id="L49" title="All 2 branches covered.">        if (builderMethod != null) {</span>
+<span class="fc" id="L69">        Method builderMethod = LombokBuilderUtil.getLombokBuilderMethod(clazz);</span>
+<span class="fc bfc" id="L70" title="All 2 branches covered.">        if (builderMethod != null) {</span>
             try {
-<span class="fc" id="L51">                return this.createInstanceWithBuilder(clazz, builderMethod);</span>
-<span class="fc" id="L52">            } catch (final IllegalAccessException | IllegalArgumentException | InvocationTargetException</span>
+<span class="fc" id="L72">                return this.createInstanceWithBuilder(builderMethod);</span>
+<span class="fc" id="L73">            } catch (final IllegalAccessException | IllegalArgumentException | InvocationTargetException</span>
                     | NoSuchMethodException | SecurityException e) {
-<span class="pc" id="L54">                Assertions.fail(String.format(</span>
-                        &quot;An exception was thrown while creating instance using Lombok @Builder for class '%s': '%s'&quot;,
-<span class="fc" id="L56">                        clazz.getName(), e.toString()));</span>
+<span class="pc" id="L75">                Assertions.fail(</span>
+                        &quot;An exception was thrown while creating instance using Lombok @Builder for class '%s': '%s'&quot;
+<span class="fc" id="L77">                                .formatted(clazz.getName(), e.toString()));</span>
             }
         }
 
         // Try no-arg constructor first
-<span class="fc bfc" id="L61" title="All 2 branches covered.">        for (final Constructor&lt;?&gt; constructor : clazz.getConstructors()) {</span>
+<span class="fc bfc" id="L82" title="All 2 branches covered.">        for (final Constructor&lt;?&gt; constructor : clazz.getConstructors()) {</span>
             // Skip deprecated constructors
-<span class="fc bfc" id="L63" title="All 2 branches covered.">            if (constructor.isAnnotationPresent(Deprecated.class)) {</span>
-<span class="fc" id="L64">                continue;</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">            if (constructor.isAnnotationPresent(Deprecated.class)) {</span>
+<span class="fc" id="L85">                continue;</span>
             }
 
             // Find available no-arg constructor and return it
-<span class="fc bfc" id="L68" title="All 2 branches covered.">            if (constructor.getParameterCount() == 0) {</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">            if (constructor.getParameterCount() == 0) {</span>
                 try {
-<span class="fc" id="L70">                    return (T) constructor.newInstance();</span>
-<span class="fc" id="L71">                } catch (final InstantiationException | IllegalAccessException | InvocationTargetException e) {</span>
-<span class="pc" id="L72">                    Assertions.fail(String.format(</span>
-                            &quot;An exception was thrown while testing class no-arg constructor (new instance) '%s': '%s'&quot;,
-<span class="fc" id="L74">                            constructor.getName(), e.toString()));</span>
+<span class="fc" id="L91">                    return (T) constructor.newInstance();</span>
+<span class="fc" id="L92">                } catch (final InstantiationException | IllegalAccessException | InvocationTargetException e) {</span>
+<span class="pc" id="L93">                    Assertions.fail(</span>
+                            &quot;An exception was thrown while testing class no-arg constructor (new instance) '%s': '%s'&quot;
+<span class="fc" id="L95">                                    .formatted(constructor.getName(), e.toString()));</span>
                 }
             }
         }
 
         // Try any constructor
-<span class="fc bfc" id="L80" title="All 2 branches covered.">        for (final Constructor&lt;?&gt; constructor : clazz.getConstructors()) {</span>
+<span class="fc bfc" id="L101" title="All 2 branches covered.">        for (final Constructor&lt;?&gt; constructor : clazz.getConstructors()) {</span>
 
             // Skip deprecated constructors
-<span class="fc bfc" id="L83" title="All 2 branches covered.">            if (constructor.isAnnotationPresent(Deprecated.class)) {</span>
-<span class="fc" id="L84">                continue;</span>
+<span class="fc bfc" id="L104" title="All 2 branches covered.">            if (constructor.isAnnotationPresent(Deprecated.class)) {</span>
+<span class="fc" id="L105">                continue;</span>
             }
 
-<span class="fc" id="L87">            final Class&lt;?&gt;[] types = constructor.getParameterTypes();</span>
+<span class="fc" id="L108">            final Class&lt;?&gt;[] types = constructor.getParameterTypes();</span>
 
-<span class="fc" id="L89">            final Object[] values = new Object[constructor.getParameterTypes().length];</span>
+<span class="fc" id="L110">            final Object[] values = new Object[constructor.getParameterTypes().length];</span>
 
             // Load Data
-<span class="fc bfc" id="L92" title="All 2 branches covered.">            for (int i = 0; i &lt; values.length; i++) {</span>
-<span class="fc" id="L93">                values[i] = this.buildValue(types[i], LoadType.STANDARD_DATA);</span>
+<span class="fc bfc" id="L113" title="All 2 branches covered.">            for (int i = 0; i &lt; values.length; i++) {</span>
+<span class="fc" id="L114">                values[i] = this.buildValue(types[i], LoadType.STANDARD_DATA);</span>
             }
 
             try {
-<span class="fc" id="L97">                return (T) constructor.newInstance(values);</span>
-<span class="fc" id="L98">            } catch (final InstantiationException | IllegalAccessException | InvocationTargetException e) {</span>
-<span class="pc" id="L99">                Assertions.fail(String.format(</span>
-                        &quot;An exception was thrown while testing the class (new instance) '%s' with '%s': '%s'&quot;,
-<span class="fc" id="L101">                        constructor.getName(), Arrays.toString(values), e.toString()));</span>
+<span class="fc" id="L118">                return (T) constructor.newInstance(values);</span>
+<span class="fc" id="L119">            } catch (final InstantiationException | IllegalAccessException | InvocationTargetException e) {</span>
+<span class="pc" id="L120">                Assertions.fail(&quot;An exception was thrown while testing the class (new instance) '%s' with '%s': '%s'&quot;</span>
+<span class="fc" id="L121">                        .formatted(constructor.getName(), Arrays.toString(values), e.toString()));</span>
             }
         }
-<span class="fc" id="L104">        return null;</span>
+<span class="fc" id="L124">        return null;</span>
     }
 
     /**
      * Create an instance using Lombok's builder pattern.
      *
-     * @param clazz
-     *            the class to instantiate
      * @param builderMethod
      *            the builder method
+     *
      * @return the instance created via builder
+     *
      * @throws IllegalAccessException
      *             the illegal access exception
      * @throws IllegalArgumentException
@@ -124,14 +144,14 @@ import org.junit.jupiter.api.Assertions;
      *             the security exception
      */
     @SuppressWarnings(&quot;unchecked&quot;)
-    private T createInstanceWithBuilder(final Class&lt;T&gt; clazz, final Method builderMethod) throws IllegalAccessException,
+    private T createInstanceWithBuilder(final Method builderMethod) throws IllegalAccessException,
             IllegalArgumentException, InvocationTargetException, NoSuchMethodException, SecurityException {
         // Invoke the builder() method to get a builder instance
-<span class="fc" id="L130">        final T builder = (T) builderMethod.invoke(null);</span>
+<span class="fc" id="L150">        final T builder = (T) builderMethod.invoke(null);</span>
         // Find the build() method on the builder
-<span class="fc" id="L132">        Method buildMethod = builder.getClass().getMethod(&quot;build&quot;);</span>
+<span class="fc" id="L152">        Method buildMethod = builder.getClass().getMethod(&quot;build&quot;);</span>
         // Invoke build() to create the instance
-<span class="fc" id="L134">        return (T) buildMethod.invoke(builder);</span>
+<span class="fc" id="L154">        return (T) buildMethod.invoke(builder);</span>
     }
 
     /**
@@ -147,9 +167,7 @@ import org.junit.jupiter.api.Assertions;
      * @return the object
      */
     public &lt;R&gt; Object buildValue(final Class&lt;R&gt; returnType, final LoadType loadType) {
-<span class="fc" id="L150">        final ValueBuilder valueBuilder = new ValueBuilder();</span>
-<span class="fc" id="L151">        valueBuilder.setLoadData(LoadData.ON);</span>
-<span class="fc" id="L152">        return valueBuilder.buildValue(returnType, loadType);</span>
+<span class="fc" id="L170">        return this.valueBuilder.buildValue(returnType, loadType);</span>
     }
 
 }

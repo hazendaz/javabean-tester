@@ -28,18 +28,19 @@ public final class LombokBuilderUtil {
      *
      * @param clazz
      *            the clazz
+     *
      * @return the lombok builder method
      */
     public static Method getLombokBuilderMethod(final Class&lt;?&gt; clazz) {
         try {
-<span class="fc" id="L35">            final Method builderMethod = clazz.getMethod(&quot;builder&quot;);</span>
-<span class="pc bpc" id="L36" title="1 of 4 branches missed.">            if (Modifier.isStatic(builderMethod.getModifiers()) &amp;&amp; builderMethod.getParameterCount() == 0) {</span>
-<span class="fc" id="L37">                return builderMethod;</span>
+<span class="fc" id="L36">            final Method builderMethod = clazz.getMethod(&quot;builder&quot;);</span>
+<span class="fc bfc" id="L37" title="All 2 branches covered.">            if (Modifier.isStatic(builderMethod.getModifiers())) {</span>
+<span class="fc" id="L38">                return builderMethod;</span>
             }
-<span class="fc" id="L39">        } catch (final NoSuchMethodException e) {</span>
+<span class="fc" id="L40">        } catch (final NoSuchMethodException e) {</span>
             // ignore
-<span class="fc" id="L41">        }</span>
-<span class="fc" id="L42">        return null;</span>
+<span class="fc" id="L42">        }</span>
+<span class="fc" id="L43">        return null;</span>
     }
 
 }

@@ -17,10 +17,13 @@ import com.codebox.enums.SkipStrictSerialize;
 import com.codebox.instance.ConstructorInstance;
 
 import java.util.Arrays;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * Fluent configuration object returned by {@link JavaBeanTester#builder(Class)}.
- *
  * &lt;p&gt;
  * Configure optional checks by chaining methods such as {@link #checkEquals()}, {@link #checkSerializable()},
  * {@link #loadData()}, or {@link #skip(String...)}, then finish with a terminal method such as {@link #test()},
@@ -37,15 +40,18 @@ public class JavaBeanTesterBuilder&lt;T, E&gt; {
     /** The worker. */
     private final JavaBeanTesterWorker&lt;T, E&gt; worker;
 
+    /** Number of runs per terminal method call. */
+<span class="fc" id="L44">    private int iterations = 1;</span>
+
     /**
      * Instantiates a new java bean tester builder.
      *
      * @param clazz
      *            the clazz
      */
-<span class="fc" id="L46">    JavaBeanTesterBuilder(final Class&lt;T&gt; clazz) {</span>
-<span class="fc" id="L47">        this.worker = new JavaBeanTesterWorker&lt;&gt;(clazz);</span>
-<span class="fc" id="L48">    }</span>
+<span class="fc" id="L52">    JavaBeanTesterBuilder(final Class&lt;T&gt; clazz) {</span>
+<span class="fc" id="L53">        this.worker = new JavaBeanTesterWorker&lt;&gt;(clazz);</span>
+<span class="fc" id="L54">    }</span>
 
     /**
      * Instantiates a new java bean tester builder.
@@ -55,9 +61,41 @@ public class JavaBeanTesterBuilder&lt;T, E&gt; {
      * @param extension
      *            the extension
      */
-<span class="fc" id="L58">    JavaBeanTesterBuilder(final Class&lt;T&gt; clazz, final Class&lt;E&gt; extension) {</span>
-<span class="fc" id="L59">        this.worker = new JavaBeanTesterWorker&lt;&gt;(clazz, extension);</span>
-<span class="fc" id="L60">    }</span>
+<span class="fc" id="L64">    JavaBeanTesterBuilder(final Class&lt;T&gt; clazz, final Class&lt;E&gt; extension) {</span>
+<span class="fc" id="L65">        this.worker = new JavaBeanTesterWorker&lt;&gt;(clazz, extension);</span>
+<span class="fc" id="L66">    }</span>
+
+    /**
+     * Repeats the selected test, stopping at the first failure. The default is one run. Supplied instances are reused
+     * across runs.
+     *
+     * @param count
+     *            number of runs
+     *
+     * @return this builder
+     *
+     * @throws IllegalArgumentException
+     *             if the count is less than one
+     */
+    public JavaBeanTesterBuilder&lt;T, E&gt; iterations(final int count) {
+<span class="fc bfc" id="L81" title="All 2 branches covered.">        if (count &lt; 1) {</span>
+<span class="fc" id="L82">            throw new IllegalArgumentException(&quot;iterations must be at least 1, got &quot; + count);</span>
+        }
+<span class="fc" id="L84">        this.iterations = count;</span>
+<span class="fc" id="L85">        return this;</span>
+    }
+
+    /**
+     * Repeat.
+     *
+     * @param test
+     *            the test
+     */
+    private void repeat(final Runnable test) {
+<span class="fc bfc" id="L95" title="All 2 branches covered.">        for (int i = 0; i &lt; this.iterations; i++) {</span>
+<span class="fc" id="L96">            test.run();</span>
+        }
+<span class="fc" id="L98">    }</span>
 
     /**
      * Enables {@code clear()} verification.
@@ -65,7 +103,7 @@ public class JavaBeanTesterBuilder&lt;T, E&gt; {
      * @return this builder
      */
     public JavaBeanTesterBuilder&lt;T, E&gt; checkClear() {
-<span class="fc" id="L68">        return this.checkClear(true);</span>
+<span class="fc" id="L106">        return this.checkClear(true);</span>
     }
 
     /**
@@ -77,8 +115,8 @@ public class JavaBeanTesterBuilder&lt;T, E&gt; {
      * @return this builder
      */
     public JavaBeanTesterBuilder&lt;T, E&gt; checkClear(final boolean value) {
-<span class="fc bfc" id="L80" title="All 2 branches covered.">        this.worker.setCheckClear(value ? CheckClear.ON : CheckClear.OFF);</span>
-<span class="fc" id="L81">        return this;</span>
+<span class="fc bfc" id="L118" title="All 2 branches covered.">        this.worker.setCheckClear(value ? CheckClear.ON : CheckClear.OFF);</span>
+<span class="fc" id="L119">        return this;</span>
     }
 
     /**
@@ -87,7 +125,7 @@ public class JavaBeanTesterBuilder&lt;T, E&gt; {
      * @return this builder
      */
     public JavaBeanTesterBuilder&lt;T, E&gt; checkConstructor() {
-<span class="fc" id="L90">        return this.checkConstructor(true);</span>
+<span class="fc" id="L128">        return this.checkConstructor(true);</span>
     }
 
     /**
@@ -99,8 +137,8 @@ public class JavaBeanTesterBuilder&lt;T, E&gt; {
      * @return this builder
      */
     public JavaBeanTesterBuilder&lt;T, E&gt; checkConstructor(final boolean value) {
-<span class="fc bfc" id="L102" title="All 2 branches covered.">        this.worker.setCheckConstructor(value ? CheckConstructor.ON : CheckConstructor.OFF);</span>
-<span class="fc" id="L103">        return this;</span>
+<span class="fc bfc" id="L140" title="All 2 branches covered.">        this.worker.setCheckConstructor(value ? CheckConstructor.ON : CheckConstructor.OFF);</span>
+<span class="fc" id="L141">        return this;</span>
     }
 
     /**
@@ -109,7 +147,7 @@ public class JavaBeanTesterBuilder&lt;T, E&gt; {
      * @return this builder
      */
     public JavaBeanTesterBuilder&lt;T, E&gt; checkEquals() {
-<span class="fc" id="L112">        return this.checkEquals(true);</span>
+<span class="fc" id="L150">        return this.checkEquals(true);</span>
     }
 
     /**
@@ -121,8 +159,34 @@ public class JavaBeanTesterBuilder&lt;T, E&gt; {
      * @return this builder
      */
     public JavaBeanTesterBuilder&lt;T, E&gt; checkEquals(final boolean value) {
-<span class="fc bfc" id="L124" title="All 2 branches covered.">        this.worker.setCheckEquals(value ? CheckEquals.ON : CheckEquals.OFF);</span>
-<span class="fc" id="L125">        return this;</span>
+<span class="fc bfc" id="L162" title="All 2 branches covered.">        this.worker.setCheckEquals(value ? CheckEquals.ON : CheckEquals.OFF);</span>
+<span class="fc" id="L163">        return this;</span>
+    }
+
+    /**
+     * Enables object-method checks and propagates EqualsVerifier assertion failures.
+     *
+     * @return this builder
+     */
+    public JavaBeanTesterBuilder&lt;T, E&gt; strictEqualsVerifier() {
+<span class="fc" id="L172">        return this.strictEqualsVerifier(true);</span>
+    }
+
+    /**
+     * Controls whether EqualsVerifier failures fail the test. Enabling strict mode also enables {@link #checkEquals()}.
+     * Disabling it restores warning-only behavior without disabling object-method checks.
+     *
+     * @param value
+     *            whether to propagate EqualsVerifier failures
+     *
+     * @return this builder
+     */
+    public JavaBeanTesterBuilder&lt;T, E&gt; strictEqualsVerifier(final boolean value) {
+<span class="fc" id="L185">        this.worker.setStrictEqualsVerifier(value);</span>
+<span class="fc bfc" id="L186" title="All 2 branches covered.">        if (value) {</span>
+<span class="fc" id="L187">            this.checkEquals();</span>
+        }
+<span class="fc" id="L189">        return this;</span>
     }
 
     /**
@@ -131,7 +195,7 @@ public class JavaBeanTesterBuilder&lt;T, E&gt; {
      * @return this builder
      */
     public JavaBeanTesterBuilder&lt;T, E&gt; checkSerializable() {
-<span class="fc" id="L134">        return this.checkSerializable(true);</span>
+<span class="fc" id="L198">        return this.checkSerializable(true);</span>
     }
 
     /**
@@ -143,8 +207,8 @@ public class JavaBeanTesterBuilder&lt;T, E&gt; {
      * @return this builder
      */
     public JavaBeanTesterBuilder&lt;T, E&gt; checkSerializable(final boolean value) {
-<span class="fc bfc" id="L146" title="All 2 branches covered.">        this.worker.setCheckSerializable(value ? CheckSerialize.ON : CheckSerialize.OFF);</span>
-<span class="fc" id="L147">        return this;</span>
+<span class="fc bfc" id="L210" title="All 2 branches covered.">        this.worker.setCheckSerializable(value ? CheckSerialize.ON : CheckSerialize.OFF);</span>
+<span class="fc" id="L211">        return this;</span>
     }
 
     /**
@@ -153,7 +217,7 @@ public class JavaBeanTesterBuilder&lt;T, E&gt; {
      * @return this builder
      */
     public JavaBeanTesterBuilder&lt;T, E&gt; loadData() {
-<span class="fc" id="L156">        return this.loadData(true);</span>
+<span class="fc" id="L220">        return this.loadData(true);</span>
     }
 
     /**
@@ -165,25 +229,70 @@ public class JavaBeanTesterBuilder&lt;T, E&gt; {
      * @return this builder
      */
     public JavaBeanTesterBuilder&lt;T, E&gt; loadData(final boolean value) {
-<span class="fc bfc" id="L168" title="All 2 branches covered.">        this.worker.setLoadData(value ? LoadData.ON : LoadData.OFF);</span>
-<span class="fc" id="L169">        return this;</span>
+<span class="fc bfc" id="L232" title="All 2 branches covered.">        this.worker.setLoadData(value ? LoadData.ON : LoadData.OFF);</span>
+<span class="fc" id="L233">        return this;</span>
     }
 
     /**
-     * Skip Strict Serializable is intended to relax strict check on serializable objects. For complex objects, strict
-     * checking will result in issues with equals check. Testing has shown this to be generally not a normal use case of
-     * javabean tester as it is normally used with POJOs only. In such a case, caller will get an error and if there is
-     * not actually a code problem they should turn this skip on.
+     * Supplies values for an exact declared type, including constructor arguments and nested bean properties.
+     *
+     * @param &lt;V&gt;
+     *            the value type
+     * @param type
+     *            the declared type, such as {@code int.class}
+     * @param supplier
+     *            the source of test values
+     *
+     * @return this builder
+     */
+    public &lt;V&gt; JavaBeanTesterBuilder&lt;T, E&gt; valueForType(final Class&lt;V&gt; type, final Supplier&lt;? extends V&gt; supplier) {
+<span class="fc" id="L249">        this.worker.getTypeSuppliers().put(Objects.requireNonNull(type), Objects.requireNonNull(supplier));</span>
+<span class="fc" id="L250">        return this;</span>
+    }
+
+    /**
+     * Supplies values for a named property of the bean under test, taking precedence over type suppliers.
+     *
+     * @param name
+     *            the JavaBeans property name
+     * @param supplier
+     *            the source of test values
+     *
+     * @return this builder
+     */
+    public JavaBeanTesterBuilder&lt;T, E&gt; valueForProperty(final String name, final Supplier&lt;?&gt; supplier) {
+<span class="fc" id="L264">        this.worker.getPropertySuppliers().put(Objects.requireNonNull(name), Objects.requireNonNull(supplier));</span>
+<span class="fc" id="L265">        return this;</span>
+    }
+
+    /**
+     * Registers a fallback for types that suppliers and built-in generation do not handle. Providers run in
+     * registration order until one returns a value assignable to the requested type. Null samples bypass providers.
+     *
+     * @param provider
+     *            receives the declared type and returns a sample or {@link Optional#empty()} to defer
+     *
+     * @return this builder
+     */
+    public JavaBeanTesterBuilder&lt;T, E&gt; valueProvider(final Function&lt;Class&lt;?&gt;, ? extends Optional&lt;?&gt;&gt; provider) {
+<span class="fc" id="L278">        this.worker.getValueProviders().add(Objects.requireNonNull(provider, &quot;provider&quot;));</span>
+<span class="fc" id="L279">        return this;</span>
+    }
+
+    /**
+     * Skip the equality comparison after a serialization round trip. Serialization and deserialization must still
+     * succeed.
      *
      * @return the java bean tester builder
      */
     public JavaBeanTesterBuilder&lt;T, E&gt; skipStrictSerializable() {
-<span class="fc" id="L181">        this.worker.setSkipStrictSerializable(SkipStrictSerialize.ON);</span>
-<span class="fc" id="L182">        return this;</span>
+<span class="fc" id="L289">        this.worker.setSkipStrictSerializable(SkipStrictSerialize.ON);</span>
+<span class="fc" id="L290">        return this;</span>
     }
 
     /**
-     * Skips the supplied bean properties during getter/setter validation.
+     * Excludes properties from accessor checks, population and copying. Use a dotted path such as
+     * {@code address.zipCode} for nested beans. Each segment must name an existing JavaBeans property.
      *
      * @param propertyNames
      *            the bean property names to exclude
@@ -191,32 +300,32 @@ public class JavaBeanTesterBuilder&lt;T, E&gt; {
      * @return this builder
      */
     public JavaBeanTesterBuilder&lt;T, E&gt; skip(final String... propertyNames) {
-<span class="fc bfc" id="L194" title="All 2 branches covered.">        if (propertyNames != null) {</span>
-<span class="fc" id="L195">            this.worker.getSkipThese().addAll(Arrays.asList(propertyNames));</span>
+<span class="fc bfc" id="L303" title="All 2 branches covered.">        if (propertyNames != null) {</span>
+<span class="fc" id="L304">            this.worker.getSkipThese().addAll(Arrays.asList(propertyNames));</span>
         }
-<span class="fc" id="L197">        return this;</span>
+<span class="fc" id="L306">        return this;</span>
     }
 
     /**
      * Runs the configured bean validation flow.
      */
     public void test() {
-<span class="fc" id="L204">        this.worker.test();</span>
-<span class="fc" id="L205">    }</span>
+<span class="fc" id="L313">        this.repeat(this.worker::test);</span>
+<span class="fc" id="L314">    }</span>
 
     /**
      * Verifies that a private constructor can be exercised.
      */
     public void testPrivateConstructor() {
-<span class="fc" id="L211">        ConstructorInstance.inaccessible(this.worker.getClazz());</span>
-<span class="fc" id="L212">    }</span>
+<span class="fc" id="L320">        this.repeat(() -&gt; ConstructorInstance.inaccessible(this.worker.getClazz()));</span>
+<span class="fc" id="L321">    }</span>
 
     /**
      * Runs only the object-method checks for the configured class.
      */
     public void testObjectMethods() {
-<span class="fc" id="L218">        this.worker.equalsHashCodeToStringSymmetricTest();</span>
-<span class="fc" id="L219">    }</span>
+<span class="fc" id="L327">        this.repeat(this.worker::equalsHashCodeToStringSymmetricTest);</span>
+<span class="fc" id="L328">    }</span>
 
     /**
      * Runs getter/setter checks against the supplied instance.
@@ -225,8 +334,8 @@ public class JavaBeanTesterBuilder&lt;T, E&gt; {
      *            the instance to populate and verify
      */
     public void testInstance(final T instance) {
-<span class="fc" id="L228">        this.worker.getterSetterTests(instance);</span>
-<span class="fc" id="L229">    }</span>
+<span class="fc" id="L337">        this.repeat(() -&gt; this.worker.getterSetterTests(instance));</span>
+<span class="fc" id="L338">    }</span>
 
     /**
      * Compares two prepared instances using the configured equality options.
@@ -237,8 +346,8 @@ public class JavaBeanTesterBuilder&lt;T, E&gt; {
      *            the expected comparison instance
      */
     public void testEquals(final T instance, final T expected) {
-<span class="fc" id="L240">        this.worker.equalsTests(instance, expected);</span>
-<span class="fc" id="L241">    }</span>
+<span class="fc" id="L349">        this.repeat(() -&gt; this.worker.equalsTests(instance, expected));</span>
+<span class="fc" id="L350">    }</span>
 
 }
 </pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.15.202606040825</span></div></body></html>

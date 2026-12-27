@@ -1,15 +1,16 @@
 GROUP,PACKAGE,CLASS,INSTRUCTION_MISSED,INSTRUCTION_COVERED,BRANCH_MISSED,BRANCH_COVERED,LINE_MISSED,LINE_COVERED,COMPLEXITY_MISSED,COMPLEXITY_COVERED,METHOD_MISSED,METHOD_COVERED
-javabean-tester,com.codebox.builders,ExtensionBuilder,0,174,0,2,0,26,0,7,0,6
-javabean-tester,com.codebox.instance,ConstructorInstance,6,54,1,1,1,14,1,2,0,2
-javabean-tester,com.codebox.instance,ClassInstance,9,178,0,16,0,35,0,12,0,4
-javabean-tester,com.codebox.bean,ByteBuddyBeanCopier,0,313,4,64,0,59,4,38,0,8
+javabean-tester,com.codebox.builders,ExtensionBuilder,0,176,0,2,0,29,0,7,0,6
+javabean-tester,com.codebox.instance,ConstructorInstance,4,49,0,0,1,12,0,2,0,2
+javabean-tester,com.codebox.instance,ClassInstance,6,187,0,16,0,38,0,13,0,5
+javabean-tester,com.codebox.bean,ByteBuddyBeanCopier,0,287,0,60,0,58,0,37,0,7
 javabean-tester,com.codebox.bean,JavaBeanTester.new NamingStrategy.AbstractBase() {...},0,13,0,0,0,2,0,2,0,2
-javabean-tester,com.codebox.bean,JavaBeanTester.InstanceOfEqualsInterceptor,0,31,0,10,0,7,0,7,0,2
-javabean-tester,com.codebox.bean,ValueBuilder,0,438,0,109,0,101,0,69,0,14
-javabean-tester,com.codebox.bean,JavaBeanTesterWorker,60,1309,13,91,8,264,13,61,0,22
-javabean-tester,com.codebox.bean,JavaBeanTester.CanEqualInterceptor,0,6,0,0,0,3,0,2,0,2
-javabean-tester,com.codebox.bean,JavaBeanTesterBuilder,0,130,0,12,0,36,0,25,0,19
-javabean-tester,com.codebox.bean,JavaBeanTester,0,75,0,4,0,15,0,5,0,3
+javabean-tester,com.codebox.bean,JavaBeanTester.InstanceOfEqualsInterceptor,0,26,0,10,0,5,0,7,0,2
+javabean-tester,com.codebox.bean,ValueBuilder,7,638,0,144,2,138,0,91,0,19
+javabean-tester,com.codebox.bean,JavaBeanTesterWorker,68,1570,0,136,11,308,0,102,0,34
+javabean-tester,com.codebox.bean,JavaBeanTester.CanEqualInterceptor,0,17,0,4,0,4,0,5,0,3
+javabean-tester,com.codebox.bean,JavaBeanTesterBuilder,0,241,0,18,0,55,0,38,0,29
+javabean-tester,com.codebox.bean,JavaBeanTester,0,90,0,4,0,18,0,7,0,5
+javabean-tester,com.codebox.bean,ValueBuilder.SampleKey,0,9,0,0,0,1,0,1,0,1
 javabean-tester,com.codebox.enums,SkipStrictSerialize,0,15,0,0,0,3,0,1,0,1
 javabean-tester,com.codebox.enums,CheckSerialize,0,15,0,0,0,3,0,1,0,1
 javabean-tester,com.codebox.enums,LoadData,0,15,0,0,0,3,0,1,0,1
@@ -17,4 +18,4 @@ javabean-tester,com.codebox.enums,LoadType,0,27,0,0,0,5,0,1,0,1
 javabean-tester,com.codebox.enums,CheckEquals,0,15,0,0,0,3,0,1,0,1
 javabean-tester,com.codebox.enums,CheckClear,0,15,0,0,0,3,0,1,0,1
 javabean-tester,com.codebox.enums,CheckConstructor,0,15,0,0,0,3,0,1,0,1
-javabean-tester,com.codebox.util,LombokBuilderUtil,0,19,1,3,0,6,1,2,0,1
+javabean-tester,com.codebox.util,LombokBuilderUtil,0,16,0,2,0,6,0,2,0,1

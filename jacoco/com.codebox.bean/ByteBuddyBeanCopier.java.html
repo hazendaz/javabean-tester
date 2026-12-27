@@ -8,9 +8,11 @@
  */
 package com.codebox.bean;
 
+import java.beans.Introspector;
 import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The Class ByteBuddyBeanCopier.
@@ -20,8 +22,8 @@ public final class ByteBuddyBeanCopier {
     /**
      * Instantiates a new byte buddy bean copier.
      */
-<span class="fc" id="L23">    private ByteBuddyBeanCopier() {</span>
-<span class="fc" id="L24">        throw new AssertionError(&quot;Utility class should not be instantiated&quot;);</span>
+<span class="fc" id="L25">    private ByteBuddyBeanCopier() {</span>
+<span class="fc" id="L26">        throw new AssertionError(&quot;Utility class should not be instantiated&quot;);</span>
     }
 
     /**
@@ -35,71 +37,95 @@ public final class ByteBuddyBeanCopier {
      *            the converter
      */
     public static void copy(Object source, Object target, BooleanConverter converter) {
-<span class="fc bfc" id="L38" title="All 4 branches covered.">        if (source == null || target == null) {</span>
-<span class="fc" id="L39">            return;</span>
+<span class="fc" id="L40">        copy(source, target, converter, Set.of());</span>
+<span class="fc" id="L41">    }</span>
+
+    /**
+     * Copy.
+     *
+     * @param source
+     *            the source
+     * @param target
+     *            the target
+     * @param converter
+     *            the converter
+     * @param skipped
+     *            the skipped
+     */
+    static void copy(Object source, Object target, BooleanConverter converter, Set&lt;String&gt; skipped) {
+<span class="fc bfc" id="L56" title="All 4 branches covered.">        if (source == null || target == null) {</span>
+<span class="fc" id="L57">            return;</span>
         }
 
-<span class="fc" id="L42">        Class&lt;?&gt; clazz = source.getClass();</span>
-<span class="fc" id="L43">        Map&lt;String, Method&gt; getters = new HashMap&lt;&gt;();</span>
-<span class="fc" id="L44">        Map&lt;String, Method&gt; setters = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L60">        Class&lt;?&gt; clazz = source.getClass();</span>
+<span class="fc" id="L61">        Map&lt;String, Method&gt; getters = new HashMap&lt;&gt;();</span>
+<span class="fc" id="L62">        Map&lt;String, Method&gt; setters = new HashMap&lt;&gt;();</span>
 
-<span class="fc bfc" id="L46" title="All 2 branches covered.">        for (Method method : clazz.getMethods()) {</span>
-<span class="fc bfc" id="L47" title="All 2 branches covered.">            if (ByteBuddyBeanCopier.isGetter(method)) {</span>
-<span class="fc" id="L48">                String property = ByteBuddyBeanCopier.decapitalize(ByteBuddyBeanCopier.extractPropertyName(method));</span>
-<span class="fc" id="L49">                getters.put(property, method);</span>
-<span class="fc bfc" id="L50" title="All 2 branches covered.">            } else if (ByteBuddyBeanCopier.isSetter(method)) {</span>
-<span class="fc" id="L51">                String property = ByteBuddyBeanCopier.decapitalize(method.getName().substring(3));</span>
-<span class="fc" id="L52">                setters.put(property, method);</span>
+<span class="fc bfc" id="L64" title="All 2 branches covered.">        for (Method method : clazz.getMethods()) {</span>
+<span class="fc bfc" id="L65" title="All 2 branches covered.">            if (ByteBuddyBeanCopier.isGetter(method)) {</span>
+<span class="fc" id="L66">                String property = Introspector.decapitalize(ByteBuddyBeanCopier.extractPropertyName(method));</span>
+<span class="fc" id="L67">                getters.put(property, method);</span>
+<span class="fc bfc" id="L68" title="All 2 branches covered.">            } else if (ByteBuddyBeanCopier.isSetter(method)) {</span>
+<span class="fc" id="L69">                String property = Introspector.decapitalize(method.getName().substring(3));</span>
+<span class="fc" id="L70">                setters.put(property, method);</span>
             }
         }
 
-<span class="fc bfc" id="L56" title="All 2 branches covered.">        for (Map.Entry&lt;String, Method&gt; entry : setters.entrySet()) {</span>
-<span class="fc" id="L57">            String property = entry.getKey();</span>
-<span class="fc" id="L58">            Method setter = entry.getValue();</span>
-<span class="fc" id="L59">            Method getter = getters.get(property);</span>
+<span class="fc bfc" id="L74" title="All 2 branches covered.">        for (Map.Entry&lt;String, Method&gt; entry : setters.entrySet()) {</span>
+<span class="fc" id="L75">            String property = entry.getKey();</span>
+<span class="fc bfc" id="L76" title="All 2 branches covered.">            if (skipped.contains(property)) {</span>
+<span class="fc" id="L77">                continue;</span>
+            }
+<span class="fc" id="L79">            Method setter = entry.getValue();</span>
+<span class="fc" id="L80">            Method getter = getters.get(property);</span>
 
             try {
-<span class="fc" id="L62">                Object value = null;</span>
-<span class="fc bfc" id="L63" title="All 2 branches covered.">                if (getter != null) {</span>
-<span class="fc" id="L64">                    value = getter.invoke(source);</span>
-<span class="fc bfc" id="L65" title="All 2 branches covered.">                } else if (isBooleanType(setter.getParameterTypes()[0])) {</span>
-                    // Try 'is' method for Boolean if getter is missing
-<span class="fc" id="L67">                    String isMethodName = &quot;is&quot; + ByteBuddyBeanCopier.capitalize(property);</span>
+<span class="fc bfc" id="L83" title="All 2 branches covered.">                if (getter == null) {</span>
+<span class="fc bfc" id="L84" title="All 2 branches covered.">                    if (!isBooleanType(setter.getParameterTypes()[0])) {</span>
+<span class="fc" id="L85">                        continue;</span>
+                    }
+                    // A mixed-case setter such as setuRL may pair with isURL.
+<span class="fc" id="L88">                    String suffix = Character.toUpperCase(property.charAt(0)) + property.substring(1);</span>
+<span class="fc bfc" id="L89" title="All 2 branches covered.">                    if (skipped.contains(Introspector.decapitalize(suffix))) {</span>
+<span class="fc" id="L90">                        continue;</span>
+                    }
                     try {
-<span class="fc" id="L69">                        Method isMethod = clazz.getMethod(isMethodName);</span>
-<span class="fc bfc" id="L70" title="All 2 branches covered.">                        if (isBooleanType(isMethod.getReturnType())) {</span>
-<span class="fc" id="L71">                            value = isMethod.invoke(source);</span>
-                        }
-<span class="fc" id="L73">                    } catch (NoSuchMethodException ignored) {</span>
-                        // No 'is' method, skip
-<span class="fc" id="L75">                    }</span>
+<span class="fc" id="L93">                        getter = clazz.getMethod(&quot;is&quot; + suffix);</span>
+<span class="fc" id="L94">                    } catch (NoSuchMethodException e) {</span>
+<span class="fc" id="L95">                        continue;</span>
+<span class="fc" id="L96">                    }</span>
+<span class="fc bfc" id="L97" title="All 2 branches covered.">                    if (!isBooleanType(getter.getReturnType())) {</span>
+<span class="fc" id="L98">                        continue;</span>
+                    }
                 }
-<span class="fc bfc" id="L77" title="All 4 branches covered.">                if (converter != null &amp;&amp; isBooleanType(setter.getParameterTypes()[0])) {</span>
-<span class="fc" id="L78">                    value = converter.convert(value, setter.getParameterTypes()[0]);</span>
+<span class="fc" id="L101">                Object value = getter.invoke(source);</span>
+<span class="fc bfc" id="L102" title="All 4 branches covered.">                if (converter != null &amp;&amp; isBooleanType(setter.getParameterTypes()[0])) {</span>
+<span class="fc" id="L103">                    value = converter.convert(value, setter.getParameterTypes()[0]);</span>
                 }
-<span class="fc bfc" id="L80" title="All 4 branches covered.">                if (value != null || !setter.getParameterTypes()[0].isPrimitive()) {</span>
-<span class="fc" id="L81">                    setter.invoke(target, value);</span>
+<span class="fc bfc" id="L105" title="All 4 branches covered.">                if (value != null || !setter.getParameterTypes()[0].isPrimitive()) {</span>
+<span class="fc" id="L106">                    setter.invoke(target, value);</span>
                 }
-<span class="fc" id="L83">            } catch (Exception e) {</span>
-<span class="fc" id="L84">                throw new RuntimeException(&quot;Failed to copy property: &quot; + property, e);</span>
-<span class="fc" id="L85">            }</span>
-<span class="fc" id="L86">        }</span>
-<span class="fc" id="L87">    }</span>
+<span class="fc" id="L108">            } catch (Exception e) {</span>
+<span class="fc" id="L109">                throw new RuntimeException(&quot;Failed to copy property: &quot; + property, e);</span>
+<span class="fc" id="L110">            }</span>
+<span class="fc" id="L111">        }</span>
+<span class="fc" id="L112">    }</span>
 
     /**
      * Checks if is getter.
      *
      * @param method
      *            the method
+     *
      * @return true, if is getter
      */
     private static boolean isGetter(Method method) {
-<span class="fc bfc" id="L97" title="All 2 branches covered.">        if (method.getParameterCount() != 0) {</span>
-<span class="fc" id="L98">            return false;</span>
+<span class="fc bfc" id="L123" title="All 2 branches covered.">        if (method.getParameterCount() != 0) {</span>
+<span class="fc" id="L124">            return false;</span>
         }
-<span class="fc" id="L100">        String name = method.getName();</span>
-<span class="fc bfc" id="L101" title="All 6 branches covered.">        return name.startsWith(&quot;get&quot;) &amp;&amp; !method.getReturnType().equals(void.class) &amp;&amp; name.length() &gt; 3</span>
-<span class="pc bpc" id="L102" title="1 of 6 branches missed.">                || name.startsWith(&quot;is&quot;) &amp;&amp; isBooleanType(method.getReturnType()) &amp;&amp; name.length() &gt; 2;</span>
+<span class="fc" id="L126">        String name = method.getName();</span>
+<span class="fc bfc" id="L127" title="All 6 branches covered.">        return (name.startsWith(&quot;get&quot;) &amp;&amp; !method.getReturnType().equals(void.class) &amp;&amp; name.length() &gt; 3)</span>
+<span class="fc bfc" id="L128" title="All 6 branches covered.">                || (name.startsWith(&quot;is&quot;) &amp;&amp; isBooleanType(method.getReturnType()) &amp;&amp; name.length() &gt; 2);</span>
     }
 
     /**
@@ -107,11 +133,12 @@ public final class ByteBuddyBeanCopier {
      *
      * @param method
      *            the method
+     *
      * @return true, if is setter
      */
     private static boolean isSetter(Method method) {
-<span class="pc bpc" id="L113" title="1 of 4 branches missed.">        return method.getName().startsWith(&quot;set&quot;) &amp;&amp; method.getParameterCount() == 1</span>
-<span class="fc bfc" id="L114" title="All 2 branches covered.">                &amp;&amp; method.getReturnType().equals(void.class);</span>
+<span class="fc bfc" id="L140" title="All 6 branches covered.">        return method.getName().startsWith(&quot;set&quot;) &amp;&amp; method.getName().length() &gt; 3 &amp;&amp; method.getParameterCount() == 1</span>
+<span class="fc bfc" id="L141" title="All 2 branches covered.">                &amp;&amp; method.getReturnType().equals(void.class);</span>
     }
 
     /**
@@ -119,10 +146,11 @@ public final class ByteBuddyBeanCopier {
      *
      * @param type
      *            the type
+     *
      * @return true, if is boolean type
      */
     private static boolean isBooleanType(Class&lt;?&gt; type) {
-<span class="fc bfc" id="L125" title="All 4 branches covered.">        return type == boolean.class || type == Boolean.class;</span>
+<span class="fc bfc" id="L153" title="All 4 branches covered.">        return type == boolean.class || type == Boolean.class;</span>
     }
 
     /**
@@ -130,48 +158,18 @@ public final class ByteBuddyBeanCopier {
      *
      * @param getter
      *            the getter
+     *
      * @return the string
      */
     private static String extractPropertyName(Method getter) {
-<span class="fc" id="L136">        String name = getter.getName();</span>
-<span class="fc bfc" id="L137" title="All 2 branches covered.">        if (name.startsWith(&quot;get&quot;)) {</span>
-<span class="fc" id="L138">            return name.substring(3);</span>
+<span class="fc" id="L165">        String name = getter.getName();</span>
+<span class="fc bfc" id="L166" title="All 2 branches covered.">        if (name.startsWith(&quot;get&quot;)) {</span>
+<span class="fc" id="L167">            return name.substring(3);</span>
         }
-<span class="fc bfc" id="L140" title="All 2 branches covered.">        if (name.startsWith(&quot;is&quot;)) {</span>
-<span class="fc" id="L141">            return name.substring(2);</span>
+<span class="fc bfc" id="L169" title="All 2 branches covered.">        if (name.startsWith(&quot;is&quot;)) {</span>
+<span class="fc" id="L170">            return name.substring(2);</span>
         }
-<span class="fc" id="L143">        throw new IllegalArgumentException(&quot;Not a getter method: &quot; + name);</span>
-    }
-
-    /**
-     * Decapitalize.
-     *
-     * @param name
-     *            the name
-     * @return the string
-     */
-    private static String decapitalize(String name) {
-<span class="pc bpc" id="L154" title="1 of 4 branches missed.">        if (name == null || name.isEmpty()) {</span>
-<span class="fc" id="L155">            return name;</span>
-        }
-<span class="fc bfc" id="L157" title="All 6 branches covered.">        if (name.length() &gt; 1 &amp;&amp; Character.isUpperCase(name.charAt(1)) &amp;&amp; Character.isUpperCase(name.charAt(0))) {</span>
-<span class="fc" id="L158">            return name;</span>
-        }
-<span class="fc" id="L160">        return Character.toLowerCase(name.charAt(0)) + name.substring(1);</span>
-    }
-
-    /**
-     * Capitalize.
-     *
-     * @param name
-     *            the name
-     * @return the string
-     */
-    private static String capitalize(String name) {
-<span class="pc bpc" id="L171" title="1 of 4 branches missed.">        if (name == null || name.isEmpty()) {</span>
-<span class="fc" id="L172">            return name;</span>
-        }
-<span class="fc" id="L174">        return Character.toUpperCase(name.charAt(0)) + name.substring(1);</span>
+<span class="fc" id="L172">        throw new IllegalArgumentException(&quot;Not a getter method: &quot; + name);</span>
     }
 
     /**
@@ -186,6 +184,7 @@ public final class ByteBuddyBeanCopier {
          *            the value
          * @param targetType
          *            the target type
+         *
          * @return the object
          */
         Object convert(Object value, Class&lt;?&gt; targetType);
