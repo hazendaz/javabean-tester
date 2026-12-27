@@ -196,7 +196,7 @@
 
     <build>
         <plugins>
-            <!-- Parent 64 runs OpenRewrite with a parser incompatible with JDK 27. Removed upstream. -->
+            <!-- TODO: JWL Delete after base-parent 65 released -->
             <plugin>
                 <groupId>org.openrewrite.maven</groupId>
                 <artifactId>rewrite-maven-plugin</artifactId>
@@ -206,6 +206,15 @@
                         <phase>none</phase>
                     </execution>
                 </executions>
+            </plugin>
+
+            <!-- TODO: JWL Delete after base-parent 65 released -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <redirectTestOutputToFile>true</redirectTestOutputToFile>
+                </configuration>
             </plugin>
         </plugins>
     </build>
