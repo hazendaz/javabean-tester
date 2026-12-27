@@ -22,7 +22,7 @@
 
     <groupId>com.github.hazendaz</groupId>
     <artifactId>javabean-tester</artifactId>
-    <version>2.13.1-SNAPSHOT</version>
+    <version>3.0.0-SNAPSHOT</version>
 
     <name>javabean-tester</name>
     <description>Javabean Tester Simplifies POJO Testing and greatly simplifies Lombok Bean Testing!</description>

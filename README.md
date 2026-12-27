@@ -17,7 +17,7 @@ Alternatively you can pull it using Maven:
 <dependency>
   <groupId>com.github.hazendaz</groupId>
   <artifactId>javabean-tester</artifactId>
-  <version>2.12.1</version>
+  <version>2.13.0</version>
   <scope>test</scope>
 </dependency>
 ```
@@ -25,12 +25,27 @@ Alternatively you can pull it using Maven:
 Or using Gradle:
 
 ```groovy
-testImplementation 'com.github.hazendaz:javabean-tester:2.12.1'
+testImplementation 'com.github.hazendaz:javabean-tester:2.13.0'
 ```
 
 Information for other build frameworks can be found [here](http://hazendaz.github.io/javabean-tester/dependency-info.html).
 
-Requires java 17+
+Requires Java 17 or later.
+
+## Migrating from 2.x to 3.0
+
+To try the development build, use `3.0.0-SNAPSHOT` from your local or configured snapshot repository.
+The group ID, artifact ID and Java 17 requirement are unchanged from 2.13.0. Rerun your tests after upgrading.
+
+* **Skipped properties.** Unknown names now fail the test. Remove stale entries and use JavaBeans property
+  names, including the full path for nested properties such as `skip("home.zipCode")`. Skips also apply to
+  data generation, copying and equality checks that modify properties.
+* **Serialization.** In 2.13.0, `skipStrictSerializable()` required the deserialized bean to differ from the
+  original. It now skips the equality comparison. Both serialization and deserialization must still succeed.
+  If you rely on the objects being unequal, assert that explicitly in your test.
+* **Equality and hash codes.** Equal objects must have equal hash codes, but unequal objects may share one.
+  A hash collision alone no longer fails a test. To make EqualsVerifier assertion failures fail the test
+  instead of logging a warning, opt in with `strictEqualsVerifier()`.
 
 ## Sites
 
