@@ -69,7 +69,7 @@ public class ClassInstance<T> {
         Method builderMethod = LombokBuilderUtil.getLombokBuilderMethod(clazz);
         if (builderMethod != null) {
             try {
-                return this.createInstanceWithBuilder(clazz, builderMethod);
+                return this.createInstanceWithBuilder(builderMethod);
             } catch (final IllegalAccessException | IllegalArgumentException | InvocationTargetException
                     | NoSuchMethodException | SecurityException e) {
                 Assertions.fail(
@@ -127,8 +127,6 @@ public class ClassInstance<T> {
     /**
      * Create an instance using Lombok's builder pattern.
      *
-     * @param clazz
-     *            the class to instantiate
      * @param builderMethod
      *            the builder method
      *
@@ -146,7 +144,7 @@ public class ClassInstance<T> {
      *             the security exception
      */
     @SuppressWarnings("unchecked")
-    private T createInstanceWithBuilder(final Class<T> clazz, final Method builderMethod) throws IllegalAccessException,
+    private T createInstanceWithBuilder(final Method builderMethod) throws IllegalAccessException,
             IllegalArgumentException, InvocationTargetException, NoSuchMethodException, SecurityException {
         // Invoke the builder() method to get a builder instance
         final T builder = (T) builderMethod.invoke(null);

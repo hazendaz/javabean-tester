@@ -11,6 +11,7 @@ package com.codebox.bean;
 import com.codebox.util.LombokBuilderUtil;
 
 import java.lang.reflect.Modifier;
+import java.util.Objects;
 
 import net.bytebuddy.ByteBuddy;
 import net.bytebuddy.NamingStrategy;
@@ -200,10 +201,10 @@ public enum JavaBeanTester {
          * @return true, if successful
          */
         public static boolean equals(@This Object self, @Argument(0) Object other) {
-            if (self == other) {
-                return true;
+            if (self == null) {
+                return other == null;
             }
-            return self != null && other != null && self.getClass() == other.getClass() && self.equals(other);
+            return other != null && self.getClass() == other.getClass() && Objects.equals(self, other);
         }
     }
 

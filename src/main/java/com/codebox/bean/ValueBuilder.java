@@ -255,7 +255,7 @@ public class ValueBuilder {
         }
 
         if (clazz.isAssignableFrom(LocalDate.class)) {
-            return LocalDate.now();
+            return LocalDate.now(ZoneId.systemDefault());
         }
 
         if (clazz.isAssignableFrom(LocalDateTime.class)) {
@@ -424,7 +424,7 @@ public class ValueBuilder {
      */
     private static <T> Object initializeBoolean(final Class<T> clazz, final Boolean booleanValue) {
         if (clazz == boolean.class && booleanValue == null) {
-            return Boolean.FALSE;
+            return false;
         }
         return booleanValue;
     }

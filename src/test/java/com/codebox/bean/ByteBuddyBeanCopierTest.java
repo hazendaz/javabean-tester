@@ -100,7 +100,7 @@ class ByteBuddyBeanCopierTest {
 
         var target = new SourceBean();
 
-        ByteBuddyBeanCopier.copy(source, target, (value, targetType) -> Boolean.FALSE);
+        ByteBuddyBeanCopier.copy(source, target, (value, targetType) -> false);
 
         Assertions.assertEquals("name", target.getName());
         Assertions.assertEquals(42, target.getAge());
@@ -411,7 +411,7 @@ class ByteBuddyBeanCopierTest {
     void testCopyWithEmptyPropertyName() {
         var source = new EmptyPropertyNameBean();
         var target = new EmptyPropertyNameBean();
-        ByteBuddyBeanCopier.copy(source, target, (value, type) -> Boolean.TRUE);
+        ByteBuddyBeanCopier.copy(source, target, (value, type) -> true);
         Assertions.assertFalse(target.val);
     }
 

@@ -161,8 +161,8 @@ class ValueProviderTest {
     @Test
     void acceptsBoxedBooleanIsGetterAndIgnoresUnconfiguredWriteOnlyProperty() {
         final Accessors bean = new Accessors();
-        JavaBeanTester.builder(Accessors.class).valueForProperty("active", () -> Boolean.FALSE).testInstance(bean);
-        Assertions.assertEquals(Boolean.FALSE, bean.isActive());
+        JavaBeanTester.builder(Accessors.class).valueForProperty("active", () -> false).testInstance(bean);
+        Assertions.assertEquals(false, bean.isActive());
     }
 
     /**

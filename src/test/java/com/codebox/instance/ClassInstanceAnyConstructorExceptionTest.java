@@ -48,21 +48,6 @@ class ClassInstanceAnyConstructorExceptionTest {
     }
 
     /**
-     * The Class PrivateConstructor triggers IllegalAccessException.
-     */
-    static class PrivateConstructor {
-
-        /**
-         * Instantiates a new private constructor.
-         *
-         * @param s
-         *            the s
-         */
-        private PrivateConstructor(String s) {
-        }
-    }
-
-    /**
      * Instantiates a new class instance any constructor exception test.
      */
     ClassInstanceAnyConstructorExceptionTest() {

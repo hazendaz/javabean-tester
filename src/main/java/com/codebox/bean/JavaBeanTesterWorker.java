@@ -32,9 +32,10 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -241,11 +242,8 @@ class JavaBeanTesterWorker<T, E> {
                 // Build an instance of the bean that we are testing (each property test gets a new instance)
                 final T bean = this.newInstance(this.clazz);
 
-                // Use a day valid in every month so February cannot roll into March on the probe.
                 if (this.clazz == Date.class && prop.getName().equals("month")) {
-                    final Calendar calendar = Calendar.getInstance();
-                    calendar.set(Calendar.DAY_OF_MONTH, 1);
-                    ((Date) bean).setTime(calendar.getTimeInMillis());
+                    prepareMonthProbe((Date) bean);
                 }
                 setter.invoke(bean, value);
 
@@ -276,6 +274,17 @@ class JavaBeanTesterWorker<T, E> {
             }
         }
         return changed;
+    }
+
+    /**
+     * Use a day valid in every month so setting February cannot roll the probe into March.
+     *
+     * @param bean
+     *            the legacy Date whose month setter is under test
+     */
+    @SuppressWarnings("JavaUtilDate")
+    private static void prepareMonthProbe(final Date bean) {
+        bean.setTime(ZonedDateTime.now(ZoneId.systemDefault()).withDayOfMonth(1).toInstant().toEpochMilli());
     }
 
     /**
@@ -551,7 +560,7 @@ class JavaBeanTesterWorker<T, E> {
      * @return the object
      */
     private static Object convertBoolean(final Object value, final Class<?> targetType) {
-        return targetType == boolean.class && value == null ? Boolean.FALSE : value;
+        return targetType == boolean.class && value == null ? false : value;
     }
 
     /**

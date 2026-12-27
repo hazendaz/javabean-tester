@@ -331,8 +331,7 @@ class JavaBeanTesterTest {
 
         @Override
         public boolean equals(final Object other) {
-            return other != null && getClass() == other.getClass()
-                    && Objects.equals(this.items, ((TransientListBean) other).items);
+            return other instanceof TransientListBean bean && Objects.equals(this.items, bean.items);
         }
 
         @Override
@@ -510,6 +509,8 @@ class JavaBeanTesterTest {
         final HashValue sameRight = new HashValue(10);
         final HashValue different = new HashValue(11);
 
+        Assertions.assertTrue(JavaBeanTester.InstanceOfEqualsInterceptor.equals(null, null));
+        Assertions.assertFalse(JavaBeanTester.InstanceOfEqualsInterceptor.equals(null, sameLeft));
         Assertions.assertTrue(JavaBeanTester.InstanceOfEqualsInterceptor.equals(sameLeft, sameLeft));
         Assertions.assertFalse(JavaBeanTester.InstanceOfEqualsInterceptor.equals(sameLeft, null));
         Assertions.assertFalse(JavaBeanTester.InstanceOfEqualsInterceptor.equals(sameLeft, "other-type"));
@@ -916,10 +917,9 @@ class JavaBeanTesterTest {
             if (this == obj) {
                 return true;
             }
-            if (!(obj instanceof CopyFailureAfterLoadBean)) {
+            if (!(obj instanceof CopyFailureAfterLoadBean other)) {
                 return false;
             }
-            final CopyFailureAfterLoadBean other = (CopyFailureAfterLoadBean) obj;
             return Objects.equals(this.value, other.value);
         }
     }

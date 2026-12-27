@@ -49,15 +49,16 @@ public class IdentityEqualsStringBean {
     }
 
     @Override
+    @SuppressWarnings("ReferenceEquality")
     public boolean equals(final Object o) {
         if (this == o) {
             return true;
         }
-        if (!(o instanceof IdentityEqualsStringBean)) {
+        if (!(o instanceof IdentityEqualsStringBean other)) {
             return false;
         }
         // Intentionally uses == (reference equality) instead of Objects.equals to trigger EqualsVerifier failure
-        return this.value == ((IdentityEqualsStringBean) o).value; // NOSONAR
+        return this.value == other.value; // NOSONAR
     }
 
     @Override

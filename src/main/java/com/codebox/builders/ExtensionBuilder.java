@@ -9,6 +9,7 @@
 package com.codebox.builders;
 
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
 
@@ -113,8 +114,8 @@ public class ExtensionBuilder<T> {
                 public %s get%s() {
                     return this.%s;
                 }
-                """.formatted(fieldClass.getName(), fieldName.substring(0, 1).toUpperCase() + fieldName.substring(1),
-                fieldName);
+                """.formatted(fieldClass.getName(),
+                fieldName.substring(0, 1).toUpperCase(Locale.ROOT) + fieldName.substring(1), fieldName);
         return CtMethod.make(methodSrc, declaringClass);
     }
 
@@ -139,8 +140,8 @@ public class ExtensionBuilder<T> {
                 public void set%s(%s %s) {
                     this.%s = %s;
                 }
-                """.formatted(fieldName.substring(0, 1).toUpperCase() + fieldName.substring(1), fieldClass.getName(),
-                fieldName, fieldName, fieldName);
+                """.formatted(fieldName.substring(0, 1).toUpperCase(Locale.ROOT) + fieldName.substring(1),
+                fieldClass.getName(), fieldName, fieldName, fieldName);
         return CtMethod.make(methodSrc, declaringClass);
     }
 

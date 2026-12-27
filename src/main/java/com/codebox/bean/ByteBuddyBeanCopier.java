@@ -124,8 +124,8 @@ public final class ByteBuddyBeanCopier {
             return false;
         }
         String name = method.getName();
-        return name.startsWith("get") && !method.getReturnType().equals(void.class) && name.length() > 3
-                || name.startsWith("is") && isBooleanType(method.getReturnType()) && name.length() > 2;
+        return (name.startsWith("get") && !method.getReturnType().equals(void.class) && name.length() > 3)
+                || (name.startsWith("is") && isBooleanType(method.getReturnType()) && name.length() > 2);
     }
 
     /**

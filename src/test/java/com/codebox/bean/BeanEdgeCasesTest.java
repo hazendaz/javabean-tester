@@ -9,6 +9,7 @@
 package com.codebox.bean;
 
 import jakarta.annotation.PostConstruct;
+import jakarta.annotation.PreDestroy;
 
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -33,7 +34,7 @@ class BeanEdgeCasesTest {
     @Test
     void copyDoesNotInventValuesForWriteOnlyProperties() {
         final WriteOnly target = new WriteOnly();
-        ByteBuddyBeanCopier.copy(new WriteOnly(), target, (value, type) -> Boolean.FALSE);
+        ByteBuddyBeanCopier.copy(new WriteOnly(), target, (value, type) -> false);
         Assertions.assertEquals(0, target.writes);
     }
 
@@ -306,7 +307,7 @@ class BeanEdgeCasesTest {
         /**
          * Unrelated.
          */
-        @Deprecated
+        @PreDestroy
         public void unrelated() {
             Assertions.fail("Unrelated annotation");
         }
