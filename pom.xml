@@ -22,7 +22,7 @@
 
     <groupId>com.github.hazendaz</groupId>
     <artifactId>javabean-tester</artifactId>
-    <version>3.0.0</version>
+    <version>3.0.1-SNAPSHOT</version>
 
     <name>javabean-tester</name>
     <description>Javabean Tester Simplifies POJO Testing and greatly simplifies Lombok Bean Testing!</description>
@@ -56,7 +56,7 @@
     <scm>
         <connection>scm:git:ssh://git@github.com/hazendaz/javabean-tester.git</connection>
         <developerConnection>scm:git:ssh://git@github.com/hazendaz/javabean-tester.git</developerConnection>
-        <tag>javabean-tester-3.0.0</tag>
+        <tag>HEAD</tag>
         <url>https://github.com/hazendaz/javabean-tester</url>
     </scm>
     <issueManagement>
@@ -90,7 +90,7 @@
         <module.name>com.codebox.javabean.tester</module.name>
 
         <!-- Reproducible Builds -->
-        <project.build.outputTimestamp>1798396998</project.build.outputTimestamp>
+        <project.build.outputTimestamp>1798397033</project.build.outputTimestamp>
 
         <!-- Version Properties -->
         <byte-buddy.version>1.18.17</byte-buddy.version>
